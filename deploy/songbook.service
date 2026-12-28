@@ -1,0 +1,28 @@
+[Unit]
+Description=Songbook
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=songbook
+Group=songbook
+EnvironmentFile=/etc/songbook/songbook.env
+ExecStart=/opt/songbook/songbook serve
+StateDirectory=songbook
+StateDirectoryMode=0700
+Restart=on-failure
+RestartSec=2
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

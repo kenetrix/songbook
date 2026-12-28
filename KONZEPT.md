@@ -1,0 +1,113 @@
+# Songbook: Datenmodell und Bildschirme
+
+Stand: 28.12.2026 · Entwurf 1 · Grundlage: [ANFORDERUNGEN.md](ANFORDERUNGEN.md)
+
+## Datenmodell
+
+Ein **Song** ist das Stück selbst. Eine **Version** ist das, was du spielst, z. B. „Akkorde“ oder „Klaviernoten“. So bleibt ein Stück ein einziger Eintrag, auch wenn du es auf beiden Instrumenten spielst.
+
+### Song
+| Feld | Bedeutung |
+|---|---|
+| Titel, Künstler | Titel ist Pflicht |
+| Status | freigegeben, wartet auf Freigabe, abgelehnt |
+| Angefragt von, Begründung | nur bei Anfragen |
+| Notiz | freier Text |
+| Tags | beliebig viele |
+| Angelegt, geändert | automatisch |
+
+### Version (gehört zu einem Song)
+| Feld | Bedeutung |
+|---|---|
+| Name | z. B. „Akkorde einfach“ |
+| Instrument | Gitarre oder Klavier |
+| Art | Akkorde/Text, Text-Tab, Noten (MusicXML, Guitar Pro), Notenblatt (PDF/Foto) |
+| Inhalt | Text oder Datei mit Spur; beim Notenblatt die Bilder der Seiten in ihrer Reihenfolge |
+| Tonart, Tempo, Capo | optional, Capo nur bei Gitarre |
+| Herkunft | Quelle, Link, Lizenz |
+
+### Pro Person
+| Feld | Gehört zu |
+|---|---|
+| Favorit | Song |
+| Übungsstatus: neu, in Arbeit, sitzt | Version |
+| Zuletzt gespielt | Version |
+| Transponierung, Capo, Scrolltempo | Version |
+
+Der Übungsstatus hängt an der Version, weil ein Stück auf der Gitarre sitzen und am Klavier noch neu sein kann. Transponieren ändert nur die Anzeige, nie das Original. Die Schriftgröße gilt pro Gerät für alle Songs, weil sie vom Bildschirm abhängt.
+
+### Weitere Daten
+- **Datei:** Originalname, Typ, Größe, Reihenfolge der Seiten.
+- **Nutzer:** Name, Rolle, Passwort-Hash, später zweiter Faktor, angemeldete Geräte.
+- **Einmal-Links:** Einladung oder Passwort-Reset mit Ablaufdatum.
+- **Fehlversuche:** nur im Arbeitsspeicher.
+- **Griffbilder:** gängige Griffe aus einer kurzen Liste, alle anderen berechnet die App.
+
+## Bildschirme
+
+Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tablet und PC wandert die Navigation an die Seite.
+
+### Songs (Start)
+```
+┌──────────────────────────┐
+│ Songs                [+] │
+│ [ Suchen …            ]  │
+│ (Favoriten)(Gitarre)(Kl… │
+├──────────────────────────┤
+│ Titel                  ♥ │
+│ Künstler · Gitarre · Am  │
+├──────────────────────────┤
+│ Titel                  ♡ │
+│ Künstler · Klavier · C   │
+│                          │
+├──────────────────────────┤
+│ Songs  Instrument  Konto │
+└──────────────────────────┘
+```
+- Favorit direkt in der Liste setzen. „Favoriten“ ist ein Filter und lässt sich mit Suche und Instrument kombinieren.
+- Der Plus-Knopf oben auf der Songs-Seite legt einen neuen Song an, bei Mitgliedern schlägt er einen vor. Er bietet Texteingabe, Dateiimport und PDF/Foto-Upload, später auch die freie Sammlung.
+
+### Spielansicht
+```
+┌──────────────────────────┐
+│ ‹  Titel            ♥  ⋮ │
+├──────────────────────────┤
+│  Am        F             │
+│  Songtext …              │
+│  C         G             │
+│  Songtext …              │
+├──────────────────────────┤
+│ [▶] [− 5 +]     [♯♭][Aa] │
+└──────────────────────────┘
+```
+- Die Leiste unten bleibt immer sichtbar: Mitscrollen, Scrolltempo in 20 Stufen, Transponieren mit Capo, Schriftgröße.
+- Beim Mitscrollen bleibt das Display an. Von Hand scrollen geht jederzeit, danach läuft es von dort weiter.
+- **Tonhöhe** ändert, wie hoch der Song klingt. **Capo** ändert nur die Griffe, der Klang bleibt gleich. Beides gibt es für Text mit Akkorden, Capo nur bei Gitarre. Tabs und Noten lassen sich nicht transponieren.
+- Akkord antippen öffnet unten das Griffbild bzw. die Klaviertasten.
+- Bei mehreren Versionen steht oben ein Umschalter.
+- Das Instrument bestimmt die Ansicht importierter Dateien: Gitarre zeigt Tabs, Klavier Noten. Einen Umschalter gibt es nicht.
+- Getippte Songs zeigen bei beiden Instrumenten Text mit Akkorden, beim Klavier mit Tastenbild statt Griffbild. Text-Tabs gibt es nur für Gitarre.
+- Notensystem: Zeilen brechen passend zur Bildschirmbreite um, Querformat zeigt mehr Takte.
+
+### Weitere Bildschirme
+- **Instrument:** Ein Tipp auf den Tab öffnet vier runde Knöpfe: Gitarre, Bass, Klavier, Metronom. Die ersten drei öffnen das passende Stimmgerät. Beim Verlassen gehen Mikrofon und Klick aus.
+  - Stimmgerät: Rundskala mit Zeiger, Farbe je nach Abweichung, gestimmte Saiten bekommen einen Haken; erkennt die Saite selbst, je drei Stimmungen für Gitarre und Bass und „Alle Töne“; beim Klavier zeigt eine Tastatur den erkannten Ton; Kammerton 440 Hz.
+  - Metronom: schwingendes Pendel und nummerierte Schläge; 30 bis 240 Schläge/Min., 2 bis 6 Schläge pro Takt, Tempo durch Tippen.
+- **Bearbeiten:** Abbrechen und Speichern liegen immer sichtbar am unteren Rand; am Handy Umschalter Text/Vorschau, am PC beides nebeneinander. Hat eine Version nur Akkorde, lässt sich der Songtext nachträglich einfügen.
+- **Import:** Die App beschreibt jede Spur (Akkordgitarre, Zupfgitarre, Sologitarre, Bass, Klavier, Gesang), empfiehlt eine und zeigt auf Wunsch die ersten Takte; „Alle Spuren auswählen“ übernimmt alles.
+  Ablauf: Datei wählen, erkannte Angaben prüfen, auf Wunsch Songtext einfügen (die App setzt die Akkorde darüber), speichern. Stehen Text und Akkorde schon in der Datei, übernimmt die App sie. ChordPro- und Textdateien füllen Titel, Künstler, Tonart, Tempo und Capo aus.
+- **Notenblätter:** Fotos aufnehmen oder PDFs wählen, Seiten sortieren, ergänzen, entfernen; höchstens 50 Seiten je Version.
+- **Anfragen:** Mitglieder sehen ihre eigenen mit Status, der Admin alle offenen. Die Zahl offener Anfragen steht beim Admin am Tab „Konto“.
+- **Nutzer (nur Admin):** einladen, Passwort zurücksetzen, löschen.
+- **Einladung:** Name und Passwort wählen, danach direkt angemeldet.
+- **Konto:** eigene Anfragen (Mitglieder), freie Sammlung, Design hell/dunkel, Export, Abmelden und die Seite **Sicherheit** mit zweitem Faktor, Geräten und Passwort. Admins haben hier zusätzlich die Sektion **Admin** mit Anfragen und Nutzern.
+- **Login:** Name und Passwort, danach bei Bedarf der Code.
+
+## Reihenfolge der Umsetzung
+
+1. **Grundgerüst:** Login, Songs mit Akkorden/Text, Liste, Suche, Favoriten, Nutzer, Anfragen mit Freigabe. *Umgesetzt.*
+2. **Spielen:** Auto-Scroll, Transponieren/Capo, Schriftgröße, Griffbilder. *Umgesetzt.*
+3. **Installation:** Proxmox-Skript und Update, damit die App früh auf echten Geräten läuft. Vorher kommen zweiter Faktor und Geräteliste, weil die App dann im Internet steht. *Umgesetzt, auf echtem Proxmox noch nicht getestet.*
+4. **Noten und Dateien:** Guitar Pro, MusicXML, ChordPro/Text, PDF/Foto. *Umgesetzt, ohne Ton.*
+5. **Offline** und Installation auf dem Startbildschirm.
+6. **Ergänzungen:** freie Sammlung, Tags, Übungsstatus, Export.

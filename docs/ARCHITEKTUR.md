@@ -1,0 +1,80 @@
+# Architektur
+
+Ein Go-Programm liefert API und Oberfläche aus und speichert in SQLite. Zur Laufzeit braucht es sonst nichts.
+
+## Sprache
+
+- **Code ist zu 100 % englisch:** Bezeichner, Kommentare, Fehlermeldungen, Logs, Befehle, Tests und Adressen.
+- **Deutsche App-Texte** stehen nur in `web/src/lib/i18n/de.ts`. Komponenten verwenden sie über `t`, nie als festen Text.
+- **Der Server schickt Fehlercodes** (`code`, dazu `field`, `limit`, `retryAfter`). Die Oberfläche macht daraus die deutsche Meldung.
+- Ausnahme sind Testdaten, die Umlaute brauchen, z. B. für die deutsche Sortierung.
+
+## Server
+
+| Ordner | Aufgabe | Darf kennen |
+|---|---|---|
+| `cmd/songbook` | Startet das Programm und verbindet die Teile | alles |
+| `internal/validation` | gemeinsamer Fehlertyp für ungültige Eingaben | nichts Eigenes |
+| `internal/song` | Fachlogik für Songs und Anfragen | `validation` |
+| `internal/auth` | Nutzer, Rollen, Einladungen, Sitzungen, Sperre nach Fehlversuchen | `validation` |
+| `internal/storage` | SQLite: Migrationen und SQL | `song`, `auth`, `validation` |
+| `internal/httpapi` | Routen, JSON, Cookies, Rechte, Fehlerantworten | `song`, `auth`, `validation` |
+| `internal/config` | Umgebungsvariablen | nichts Eigenes |
+| `web` | Quellcode der Oberfläche, wird eingebettet | nichts Eigenes |
+
+Die Fachlogik legt fest, was sie von einem Speicher braucht (`Repository`), und `storage` erfüllt es. Deshalb steht SQL nur in `storage` und HTTP nur in `httpapi`.
+
+### Regeln
+- **Neue Funktion:** Regel in `song` oder `auth`, SQL in `storage`, dann Route in `httpapi`.
+- **Fehler:** Fachlogik gibt eigene Fehlertypen zurück. Nur `writeError` in `httpapi/respond.go` übersetzt sie in Statuscodes und Fehlercodes. Neue Codes bekommen einen Text in `de.ts`.
+- **Datenbank ändern:** neue Datei in `storage/migrations` mit der nächsten Nummer. Veröffentlichte Migrationen nie ändern. Vor einer Migration legt das Programm eine Sicherung an (`songbook.db.v1.bak`).
+- **Neue API-Route:** kommt in `server.go` in den Block `private` und ist damit hinter dem Login. Admin-Routen verwenden `adminOnly` statt `handle`. Neue Routen in `memberRoutes` oder `adminRoutes` in `api_test.go` eintragen.
+- **Rechte:** Rollen prüft `httpapi`, die Sichtbarkeit einzelner Songs prüft `song`. Die Oberfläche blendet nur aus.
+
+## Oberfläche
+
+| Ordner in `web/src` | Aufgabe |
+|---|---|
+| `lib/api` | einziger Zugang zum Server |
+| `lib/i18n` | alle sichtbaren Texte |
+| `lib/music` | Akkorde und Songtext lesen; reines TypeScript mit Tests, ohne Svelte |
+| `lib/state` | Sitzung, Navigation, Anfragen, Filter der Liste |
+| `components` | wiederverwendbare Bausteine |
+| `pages` | je Bildschirm eine Datei |
+
+Songtext wird so gespeichert, wie er eingegeben wurde. `parseSheet` macht daraus beim Anzeigen ein Zeilenmodell. `transposeSheet` verschiebt die Akkorde in diesem Modell; der erste Akkord entscheidet, ob Kreuze oder Bes geschrieben werden.
+
+**Spieleinstellungen:** Transponierung, Capo und Scrolltempo speichert der Server pro Person und Version (`play_settings`). Sie kommen mit dem Song und werden kurz nach jeder Änderung gespeichert (`lib/state/playsettings.svelte.ts`). Ein leeres Capo heißt „wie im Song“, so wirken spätere Korrekturen weiter. Die Schriftgröße liegt nur im Browser. Das Display wach halten (`lib/wakelock.ts`) erlauben Browser nur über HTTPS oder auf localhost.
+
+**Akkorde:** `theory.ts` erklärt einen Akkordnamen (Töne, Basston), `guitar.ts` und `piano.ts` machen daraus Griffe und Tasten. Bekannte Griffe stehen in einer kurzen Liste, alle anderen werden berechnet. Tests prüfen für jeden Griff, ob seine Töne zum Akkord passen. `detect.ts` schätzt beim Guitar-Pro-Import Akkorde aus den Noten; das Ergebnis ist normaler, änderbarer Text. `roles.ts` erkennt an Namen und Noten, welche Spur gesungen wird und welche zu Gitarre oder Klavier gehört. Fügt man beim Import einen Songtext ein, ordnet `lyrics.ts` jede Zeile den Tönen der Gesangsspur zu (Silbenzahl und Pausen) und setzt die Akkorde darüber. `addlyrics.ts` holt das für Versionen nach, die nur Akkorde haben: Die Guitar-Pro-Datei des Songs liefert den Zeitpunkt, die Akkordnamen kommen aus dem Text, damit Korrekturen erhalten bleiben. Ohne Datei werden die Akkorde gleichmäßig verteilt. `structure.ts` benennt Strophe, Refrain und Bridge nach dem, was sich wiederholt; Überschriften aus der Datei oder vom Nutzer haben Vorrang.
+
+**Stimmgerät und Metronom:** Die Berechnung steht ohne Browser-Audio und mit Tests in `lib/music/pitch.ts` (YIN-Verfahren) und `lib/music/tempo.ts`. Mikrofon und Klick steuern `lib/state/tuner.svelte.ts` und `metronome.svelte.ts`. Klicks werden auf der Uhr der Audioausgabe vorausgeplant, weil Timer zu ungenau sind. Das Mikrofon erlauben Browser nur über HTTPS oder auf localhost.
+
+**Keine Browser-Popups:** Rückfragen laufen über `dialog.confirm(…)` aus `lib/state/dialog.svelte.ts`, nie über `confirm` oder `alert`. Formulare tragen `novalidate`, Fehler erscheinen in der Seite. Ungespeicherte Eingaben übersteht der Editor beim Neuladen als Entwurf im Browser-Tab.
+
+**Import:** `lib/importing.ts` erkennt, was eine gewählte Datei ist. `musicxml.ts` ergänzt, was alphaTab bei MusicXML weglässt (Worttrennung, übliche Akkordnamen), `writtenlyrics.ts` schreibt Text und Akkorde aus der Datei als Songtext, `textfile.ts` liest ChordPro und Textdateien.
+
+**Noten:** Nur `lib/music/score.ts` kennt alphaTab. Das Modul ist groß und wird deshalb ausschließlich mit `import('…/score')` geladen, wenn ein Stück es braucht. So bleibt der Start schnell. Tests erzeugen ihre Notendateien selbst, geschützte Songs gehören nicht ins Projekt.
+
+## Entscheidungen
+
+- **Go statt Node:** schneller Start, wenig RAM, eine Datei zum Ausliefern.
+- **SQLite ohne CGO** (`modernc.org/sqlite`): lässt sich unter Windows direkt für Linux bauen.
+- **Kein Web-Framework:** Router und Schutz vor fremden Seiten (CSRF) stecken in der Standardbibliothek.
+- **Song als Ganzes speichern:** Ein Song wird mit allen Versionen in einer Transaktion geschrieben. Es gibt keine halb gespeicherten Songs.
+- **Anfrage ist ein Song mit Status:** Bei der Freigabe ändert sich nur der Status. Es wird nichts kopiert.
+- **Notendateien in der Datenbank:** Eine Sicherung umfasst so immer alles. Hochgeladen wird vor dem Speichern des Songs, höchstens 5 MB. Dateien ohne Song werden nach 24 Stunden beim nächsten Hochladen gelöscht.
+- **Eine Version je Spur:** Mehrere Versionen können auf dieselbe Datei zeigen. So gelten Name, Instrument und später der Übungsstatus pro Spur.
+- **Dateirechte folgen dem Song:** Eine Datei sehen Admins, wer sie hochgeladen hat und alle, die einen Song damit sehen dürfen.
+- **Seiten sind immer Bilder:** `lib/pages.ts` verkleinert Fotos und wandelt PDFs beim Import im Browser um (WebP, in Safari JPEG). So braucht das Anzeigen keine PDF-Bibliothek, und Aufnahmeort und -zeit eines Fotos werden nicht gespeichert. Das Original-PDF bleibt nicht erhalten. `lib/pdf.ts` ist das einzige Modul, das PDF.js kennt.
+- **Dateien mit ETag statt `no-store`:** Browser behalten die Seiten, fragen aber jedes Mal, ob sie noch erlaubt sind.
+- **Server prüft nur den Dateityp:** Den Inhalt liest erst der Browser.
+- **Inline-Styles erlaubt:** alphaTab braucht sie zum Zeichnen. Skripte bleiben auf eigene Dateien beschränkt.
+- **Einladungstoken hinter dem #:** So steht er nicht in den Protokollen von NPM. Gespeichert wird nur sein Hash.
+- **Sperre nur im Arbeitsspeicher:** Fehlversuche werden nach einem Neustart vergessen. Dafür schreibt ein Angreifer nichts in die Datenbank.
+- **Zweiter Faktor (TOTP) ohne Bibliothek:** Der Algorithmus ist kurz und mit den Beispielwerten aus RFC 6238 getestet. Jeder Code gilt nur einmal. Das Geheimnis steht unverschlüsselt in der Datenbank, denn ein Schlüssel läge auf demselben Server.
+- **Eigene Sperre für Codes:** Sie zählt pro Konto statt pro Adresse, damit ein Angreifer mit bekanntem Passwort nicht von vielen Adressen aus raten kann.
+- **Admin-Login nur auf dem Server zurücksetzbar:** Sonst könnte eine gestohlene Admin-Sitzung das Konto übernehmen.
+- **Installation in zwei Teilen:** `deploy/proxmox.sh` läuft auf dem Host und legt den Container an. `deploy/container.sh` installiert und aktualisiert im Container und kommt mit jeder Version neu.
+- **Keine Proxy-Erkennung:** Angaben eines Proxys zählen nur, wenn seine Adresse in `SONGBOOK_TRUSTED_PROXIES` steht.
+- **Gesamtlimit beim Login:** 30 Versuche pro Minute über alle Adressen. Bei einem verteilten Angriff kann das auch neue Anmeldungen kurz verzögern; angemeldete Geräte sind nicht betroffen.
