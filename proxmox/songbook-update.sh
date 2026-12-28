@@ -10,6 +10,8 @@
 # so root never reads, writes or deletes file contents in it. That is done with
 # the rights of the app.
 set -Eeuo pipefail
+# The app may not enter the directory of whoever started this, such as /root.
+cd /
 
 RELEASES=https://github.com/kenetrix/songbook/releases
 ARCHIVE=songbook-linux-amd64.tar.gz
