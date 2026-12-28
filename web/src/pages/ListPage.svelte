@@ -76,6 +76,14 @@
 
   <input type="search" aria-label={t.list.search} placeholder={t.list.searchPlaceholder} bind:value={listFilter.query} />
   <div class="filters" role="group" aria-label={t.list.filter}>
+    {#if !connection.offline}
+      <button
+        class="button favorites" aria-label={t.list.favorites} title={t.list.favorites} aria-pressed={listFilter.favoritesOnly}
+        onclick={() => (listFilter.favoritesOnly = !listFilter.favoritesOnly)}
+      >
+        <Icon name="heart" filled={listFilter.favoritesOnly} />
+      </button>
+    {/if}
     {#each Object.entries(t.instruments) as [value, label] (value)}
       <button class="button" aria-pressed={listFilter.instrument === value} onclick={() => toggleInstrument(value as Instrument)}>
         {label}
@@ -141,9 +149,17 @@
   .filters { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
   .filters .button { flex: none; min-height: 2.5rem; border-radius: 1.25rem; }
   .filters [aria-pressed='true'] { background: var(--action); color: var(--on-action); border-color: var(--action); }
+  .filters .favorites { width: 2.75rem; padding: 0; }
+  .favorites :global(svg) { width: 1.25rem; height: 1.25rem; }
   .filters .tag { flex: 0 1 auto; min-width: 0; gap: 0.25rem; padding-right: 0.75rem; }
   .tag span { overflow: hidden; text-overflow: ellipsis; }
   .tag :global(svg) { width: 1rem; height: 1rem; }
+  /* Leaves room for the name of a chosen tag. */
+  @media (max-width: 24rem) {
+    .filters { gap: 0.375rem; }
+    .filters .button { padding-inline: 0.625rem; }
+    .filters .favorites { width: 2.5rem; padding: 0; }
+  }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
   li a { flex: 1; min-width: 0; display: grid; padding: 0.75rem 0; text-decoration: none; overflow-wrap: anywhere; }

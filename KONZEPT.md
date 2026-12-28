@@ -65,7 +65,7 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 │ Songs  Instrument  Konto │
 └──────────────────────────┘
 ```
-- Favorit direkt in der Liste setzen. Ein weiterer Tipp auf den Tab „Songs“ zeigt nur Favoriten, der Tab heißt dann „Favoriten“. Noch ein Tipp zeigt wieder alle. Suche und Filter gelten weiter.
+- Favorit direkt in der Liste setzen. Der Filter mit dem Herz neben Gitarre und Klavier zeigt nur Favoriten, ebenso ein weiterer Tipp auf den Tab „Songs“. Der Tab behält seinen Namen und zeigt dann ein Herz, die Überschrift heißt „Favoriten“. Noch ein Tipp zeigt wieder alle. Suche und Filter gelten weiter.
 - Die Filter bleiben immer eine Zeile. „Tags“ öffnet alle Tags, ab zehn mit Suche. Ein gewählter Tag steht an dieser Stelle und lässt sich mit einem Tipp entfernen.
 - Gitarre und Klavier wirken wie Pflicht-Tags: Sie ergeben sich aus den Versionen, von denen jeder Song mindestens eine hat. Von Hand vergeben lassen sie sich nicht.
 - Der Plus-Knopf oben auf der Songs-Seite legt einen neuen Song an, bei Mitgliedern schlägt er einen vor. Er bietet Texteingabe, Dateiimport und PDF/Foto-Upload.

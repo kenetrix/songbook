@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from '../lib/i18n';
   import { connection } from '../lib/state/connection.svelte';
-  import { listFilter, listTitle, showsFavorites } from '../lib/state/list.svelte';
+  import { listFilter, showsFavorites } from '../lib/state/list.svelte';
   import { requests } from '../lib/state/requests.svelte';
   import { paths } from '../lib/state/router.svelte';
   import { session } from '../lib/state/session.svelte';
@@ -22,7 +22,7 @@
   let { current }: { current: string } = $props();
 
   /** Pages below the account keep its tab highlighted. */
-  const active = $derived(['security', 'requests', 'users', 'update'].includes(current) ? 'account' : current);
+  const active = $derived(['security', 'requests', 'users', 'update', 'sso'].includes(current) ? 'account' : current);
 
   let choosing = $state(false);
   let chooser = $state<HTMLButtonElement>();
@@ -45,7 +45,7 @@
   const currentOf = (tab: Tab) => (active === tab.page ? 'page' : undefined);
 
   const tabs = $derived<Tab[]>([
-    { page: 'songs', path: paths.songs, label: listTitle(), icon: showsFavorites() ? 'heart' : 'songs', again: toggleFavorites },
+    { page: 'songs', path: paths.songs, label: t.nav.songs, icon: showsFavorites() ? 'heart' : 'songs', again: toggleFavorites },
     { page: 'instrument', label: t.nav.instrument, icon: 'tuningFork' },
     {
       page: 'account',

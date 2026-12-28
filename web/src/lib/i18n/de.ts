@@ -98,7 +98,7 @@ export const de = {
     clearTag: (tag: string) => `Filter ${tag} entfernen`,
     favorites: 'Favoriten',
     noMatches: 'Kein Song passt zu Suche und Filter.',
-    noFavorites: 'Noch keine Favoriten. Tippe unten noch einmal auf „Favoriten“, um alle Songs zu sehen, und dort auf ein Herz.',
+    noFavorites: 'Noch keine Favoriten. Tippe oben auf das Herz, um alle Songs zu sehen, und dann bei einem Song auf sein Herz.',
     noSongs: 'Noch keine Songs. Lege mit dem Plus oben den ersten an.',
     noSongsForMember: 'Noch keine Songs. Mit dem Plus oben kannst du den ersten vorschlagen.',
   },
