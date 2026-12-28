@@ -31,38 +31,28 @@ cd web && npm run check && npm test
 
 ## Installieren auf Proxmox
 
-Das Skript legt einen unprivilegierten Debian-Container an (1 Kern, 512 MB RAM, 4 GB Platte) und installiert die App als Dienst.
-
-**Vorher einmal auf GitHub**
-
-1. Das private Repository anlegen und den Code hochladen.
-2. Eine Version veröffentlichen: `git tag v1.0.0 && git push origin v1.0.0`. GitHub testet und baut sie dann.
-3. Unter *Settings → Developer settings → Fine-grained tokens* einen Token anlegen: nur dieses Repository, nur *Contents: Read-only*.
-
-**In der Shell des Proxmox-Hosts**
+In der Shell des Proxmox-Hosts:
 
 ```sh
-read -rsp "GitHub token: " GITHUB_TOKEN; export GITHUB_TOKEN SONGBOOK_REPO=kenetrix/songbook; \
-curl -fsSL -H @<(echo "Authorization: Bearer $GITHUB_TOKEN") -H "Accept: application/vnd.github.raw+json" \
-  "https://api.github.com/repos/$SONGBOOK_REPO/contents/deploy/proxmox.sh" -o songbook.sh && bash songbook.sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/kenetrix/songbook/main/proxmox/ct/songbook.sh)"
 ```
 
-Alles zusammen einfügen, dann den Token eingeben. Mit Enter übernimmst du die Standardwerte. Am Ende stehen Adresse und Admin-Passwort da. Ändere das Passwort danach in der App unter „Konto“ → „Sicherheit“.
+Das Skript nutzt das Framework der [Community Scripts](https://community-scripts.org) und legt einen Debian-Container an (1 Kern, 512 MB RAM, 4 GB Platte). Am Ende stehen Adresse und Admin-Passwort da. Das Passwort liegt auch im Container in `/root/songbook.creds`. Ändere das Passwort danach in der App unter „Konto“ → „Sicherheit“.
 
-**Danach**
+**In der Konsole des Containers**
 
-| Aufgabe | Befehl auf dem Host |
+| Aufgabe | Befehl |
 |---|---|
-| Aktualisieren | `pct exec <ID> -- /usr/local/bin/songbook update` oder das Skript noch einmal starten |
-| Admin-Passwort neu setzen | `pct exec <ID> -- /usr/local/bin/songbook set-password` |
-| Zweiten Faktor ausschalten | `pct exec <ID> -- /usr/local/bin/songbook disable-2fa` |
-| Protokoll ansehen | `pct exec <ID> -- journalctl -u songbook` |
+| Aktualisieren | `update` |
+| Admin-Passwort neu setzen | `songbook set-password` |
+| Zweiten Faktor ausschalten | `songbook disable-2fa` |
+| Protokoll ansehen | `journalctl -u songbook` |
 
-Vor jedem Update sichert die App ihre Datenbank nach `/var/lib/songbook/backups` (die letzten fünf). Startet die neue Version nicht, läuft danach wieder die alte mit den Daten von vorher. Gegen einen Ausfall des Hosts hilft nur das Proxmox-Backup des Containers.
-
-Der Token liegt für Updates im Container in `/etc/songbook/github.conf`, lesbar nur für root. Läuft er ab, dort den neuen eintragen.
+Vor jedem Update sichert das Skript die Datenbank nach `/var/lib/songbook/backups` (die letzten fünf). Startet die neue Version nicht, läuft danach wieder die alte mit den Daten von vorher. Gegen einen Ausfall des Hosts hilft nur das Proxmox-Backup des Containers.
 
 **Freiwillig: Proxy eintragen.** Die App erkennt einen Reverse Proxy nicht von selbst. Im Container `SONGBOOK_TRUSTED_PROXIES=<IP des Proxys>` in `/etc/songbook/songbook.env` ergänzen und `systemctl restart songbook` ausführen.
+
+**Neue Version veröffentlichen:** `git tag v1.2.3 && git push origin v1.2.3`. GitHub testet und baut sie dann.
 
 ## Programm bauen
 
@@ -73,7 +63,7 @@ cd web && npm run build && cd ..
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags="-s -w" -o bin/songbook ./cmd/songbook
 ```
 
-`deploy/build-release.sh <version>` baut die Dateien einer Veröffentlichung nach `dist/`.
+`scripts/build-release.sh <version>` baut die Dateien einer Veröffentlichung nach `dist/`.
 
 ## Einstellungen
 

@@ -15,10 +15,10 @@ Eine Web-App für dich und eingeladene Personen, die Gitarren-Tabs, Akkorde und 
 | Neue Songs | Mitglieder reichen Anfragen ein, der Admin gibt sie frei |
 | Geräte | Android-Handy, iPhone, Tablet, PC/Laptop |
 | Betrieb | Eigener Proxmox-VE-Server |
-| Installation | Skript im Stil der Community Scripts |
+| Installation | Skript mit dem Framework der Community Scripts |
 | HTTPS | Vorhandener Nginx Proxy Manager (NPM), stellt auch das Zertifikat bereit |
 | Erreichbarkeit | Aus dem Internet, alles hinter Login |
-| Code | Privates GitHub-Repository |
+| Code | Öffentliches GitHub-Repository |
 | Songquellen | Selbst eingeben, Dateien importieren, PDFs/Fotos hochladen, gemeinfreie Sammlung |
 | Klavier | Echtes Notensystem sowie Akkorde mit Tastenbild |
 | Ordnung | Favoriten, Suche und Filter, Tags, Übungsstatus |
@@ -66,8 +66,8 @@ Eine Web-App für dich und eingeladene Personen, die Gitarren-Tabs, Akkorde und 
 
 - Ein Befehl in der Proxmox-Shell legt einen unprivilegierten Debian-LXC an und installiert die App.
 - Dasselbe Skript kann die App aktualisieren. Datenbank und Uploads bleiben erhalten, vorher wird gesichert.
-- Das Repository ist privat. Das Skript braucht deshalb einen GitHub-Token, der nur dieses Repository lesen darf. Er wird bei der Installation abgefragt und nie im Repository gespeichert. Für Updates liegt er im Container, lesbar nur für root.
-- Die Community Scripts laden ihre Installationsteile aus dem öffentlichen Community-Repository. Deshalb gibt es ein eigenständiges Skript mit gleichem Ablauf statt einer direkten Abhängigkeit.
+- Das Repository ist öffentlich, damit die Installation ohne GitHub-Token auskommt. Es enthält nur Code und Doku, keine Songs und keine Zugangsdaten.
+- Das Skript nutzt das Framework der Community Scripts. Menüs, Container und der Befehl `update` kommen von dort, nur die Installation der App liegt in diesem Repository.
 - Der Container liefert die App im Heimnetz per HTTP auf einem festen Port aus. NPM leitet die Domain dorthin weiter und übernimmt HTTPS. Das Skript fragt nicht nach NPM und ändert dort nichts.
 - Die App muss hinter dem Proxy korrekt arbeiten: Ist der Proxy eingetragen, sichert sie die Cookies für HTTPS. Für PDF- und Foto-Uploads muss das Größenlimit in App und NPM zusammenpassen.
 - Datenbank und Uploads liegen in einem Verzeichnis, damit das Proxmox-Backup alles erfasst.

@@ -75,6 +75,6 @@ Songtext wird so gespeichert, wie er eingegeben wurde. `parseSheet` macht daraus
 - **Zweiter Faktor (TOTP) ohne Bibliothek:** Der Algorithmus ist kurz und mit den Beispielwerten aus RFC 6238 getestet. Jeder Code gilt nur einmal. Das Geheimnis steht unverschlüsselt in der Datenbank, denn ein Schlüssel läge auf demselben Server.
 - **Eigene Sperre für Codes:** Sie zählt pro Konto statt pro Adresse, damit ein Angreifer mit bekanntem Passwort nicht von vielen Adressen aus raten kann.
 - **Admin-Login nur auf dem Server zurücksetzbar:** Sonst könnte eine gestohlene Admin-Sitzung das Konto übernehmen.
-- **Installation in zwei Teilen:** `deploy/proxmox.sh` läuft auf dem Host und legt den Container an. `deploy/container.sh` installiert und aktualisiert im Container und kommt mit jeder Version neu.
+- **Installation über die Community Scripts:** `proxmox/ct/songbook.sh` läuft auf dem Host und enthält auch das Update, `proxmox/install/songbook-install.sh` läuft im neuen Container. Beide lädt das Framework direkt vom Branch `main`. Änderungen dort gelten also sofort, nicht erst mit der nächsten Version.
 - **Keine Proxy-Erkennung:** Angaben eines Proxys zählen nur, wenn seine Adresse in `SONGBOOK_TRUSTED_PROXIES` steht.
 - **Gesamtlimit beim Login:** 30 Versuche pro Minute über alle Adressen. Bei einem verteilten Angriff kann das auch neue Anmeldungen kurz verzögern; angemeldete Geräte sind nicht betroffen.
