@@ -52,7 +52,7 @@
 </svg>
 
 <style>
-  svg { display: block; width: 100%; max-width: 24rem; margin: 0 auto; }
+  svg { display: block; width: 100%; max-width: 24rem; max-height: var(--gauge-height); margin: 0 auto; }
   path, line { fill: none; stroke-linecap: round; }
   .track { stroke: var(--line); stroke-width: 14; }
   .zone { stroke: var(--good); stroke-width: 14; stroke-linecap: butt; }

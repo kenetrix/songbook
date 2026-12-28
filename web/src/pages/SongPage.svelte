@@ -156,7 +156,7 @@
 
 <style>
   /* Room for the play bar, so that it never covers the last line. */
-  .page { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+  .page { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
   .wide { max-width: 72rem; }
   /* The button is taller than the title and must not push the artist away. */
   .title { display: flex; align-items: center; gap: 0.25rem; }
@@ -166,7 +166,8 @@
   .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
   .choices [aria-pressed='true'] { border-color: var(--mark); font-weight: 600; }
   .facts { margin-top: 0.5rem; font-size: 0.875rem; }
-  .content { margin-top: 1.25rem; }
+  /* alphaTab uses layers of its own, which must not cover the bars. */
+  .content { margin-top: 1.25rem; isolation: isolate; }
   .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 2rem; }
   .tags .button { font-size: 0.875rem; }
   .note { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); white-space: pre-wrap; }

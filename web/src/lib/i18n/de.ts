@@ -119,16 +119,13 @@ export const de = {
       chromatic: 'Alle Töne (chromatisch)',
     },
     strings: 'Saiten',
-    stringsHint: 'Die App erkennt die Saite selbst. Tippe eine an, um nur diese zu stimmen.',
     string: (number: number, note: string, done: boolean) => `${number}. Saite, ${note}${done ? ', gestimmt' : ''}`,
-    start: 'Stimmgerät starten',
+    start: 'Starten',
     stop: 'Anhalten',
-    off: 'Das Mikrofon ist aus.',
     listening: 'Spiele einen einzelnen Ton.',
     verdicts: { good: 'Stimmt', low: 'Zu tief', high: 'Zu hoch' },
     cents: (cents: number, frequency: number) =>
       `${cents > 0 ? '+' : cents < 0 ? '−' : ''}${Math.abs(cents)} Cent · ${frequency.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} Hz`,
-    privacy: 'Der Ton wird nur auf deinem Gerät ausgewertet, nicht gespeichert oder gesendet.',
     errors: {
       denied: 'Das Mikrofon ist nicht freigegeben. Erlaube es in den Einstellungen deines Browsers für diese Seite.',
       insecure: 'Das Mikrofon funktioniert nur, wenn du die App über https:// öffnest.',
@@ -177,7 +174,9 @@ export const de = {
     pause: 'Mitscrollen anhalten',
     slower: 'Langsamer scrollen',
     faster: 'Schneller scrollen',
+    speed: (speed: number) => `Tempo ${speed}`,
     keyPanel: 'Transponieren und Capo',
+    keyShort: 'Tonart',
     transpose: 'Tonhöhe',
     semitones: (n: number) => (n === 0 ? 'Original' : n > 0 ? `+${n}` : `−${-n}`),
     lower: 'Einen Halbton tiefer',
@@ -189,6 +188,7 @@ export const de = {
     capoHint: 'Mit dem Capo ändern sich nur die Griffe, der Song klingt gleich hoch.',
     reset: 'Zurücksetzen',
     size: 'Schriftgröße',
+    sizeShort: 'Schrift',
     sizeHint: 'Gilt für alle Songs auf diesem Gerät.',
     percent: (scale: number) => `${Math.round(scale * 100)} %`,
     smaller: 'Kleiner',
@@ -342,16 +342,6 @@ export const de = {
     }),
     noneForAdmin: 'Keine offenen Anfragen.',
     noneForMember: 'Noch keine Anfragen. Schlage einen Song vor, der in der Sammlung fehlt.',
-  },
-
-  collection: {
-    title: 'Freie Sammlung',
-    explanation: 'Gemeinfreie Lieder und leichte Klavierstücke. Was du übernimmst, sehen alle, und du kannst es wie jeden Song bearbeiten.',
-    chooseAll: 'Alle auswählen',
-    chooseNone: 'Auswahl aufheben',
-    alreadyAdded: 'Schon übernommen',
-    add: (count: number) => (count === 0 ? 'Songs übernehmen' : count === 1 ? '1 Song übernehmen' : `${count} Songs übernehmen`),
-    added: (count: number) => (count === 1 ? '1 Song ist jetzt in deiner Sammlung.' : `${count} Songs sind jetzt in deiner Sammlung.`),
   },
 
   update: {

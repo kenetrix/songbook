@@ -91,7 +91,7 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 
 ### Weitere Bildschirme
 - **Instrument:** Ein Tipp auf den Tab öffnet vier runde Knöpfe: Gitarre, Bass, Klavier, Metronom. Die ersten drei öffnen das passende Stimmgerät. Beim Verlassen gehen Mikrofon und Klick aus.
-  - Stimmgerät: Rundskala mit Zeiger, Farbe je nach Abweichung, gestimmte Saiten bekommen einen Haken; erkennt die Saite selbst, je drei Stimmungen für Gitarre und Bass und „Alle Töne“; beim Klavier zeigt eine Tastatur den erkannten Ton; Kammerton 440 Hz.
+  - Stimmgerät: passt ohne Scrollen auf einen Bildschirm, unten links die Stimmung, rechts daneben der Startknopf; Rundskala mit Zeiger, Farbe je nach Abweichung, gestimmte Saiten bekommen einen Haken; erkennt die Saite selbst, je drei Stimmungen für Gitarre und Bass und „Alle Töne“; beim Klavier zeigt eine Tastatur den erkannten Ton; Kammerton 440 Hz.
   - Metronom: schwingendes Pendel und nummerierte Schläge; 30 bis 240 Schläge/Min., 2 bis 6 Schläge pro Takt, Tempo durch Tippen.
 - **Bearbeiten:** Abbrechen und Speichern liegen immer sichtbar am unteren Rand; am Handy Umschalter Text/Vorschau, am PC beides nebeneinander. Hat eine Version nur Akkorde, lässt sich der Songtext nachträglich einfügen.
 - **Import:** Die App beschreibt jede Spur (Akkordgitarre, Zupfgitarre, Sologitarre, Bass, Klavier, Gesang), empfiehlt eine und zeigt auf Wunsch die ersten Takte; „Alle Spuren auswählen“ übernimmt alles.
@@ -100,7 +100,7 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 - **Anfragen:** Mitglieder sehen ihre eigenen mit Status, der Admin alle offenen. Die Zahl offener Anfragen steht beim Admin am Tab „Konto“.
 - **Nutzer (nur Admin):** einladen, Passwort zurücksetzen, löschen.
 - **Einladung:** Name und Passwort wählen, danach direkt angemeldet.
-- **Konto:** eigene Anfragen (Mitglieder), Design hell/dunkel, Export, Abmelden und die Seite **Sicherheit** mit zweitem Faktor, Geräten und Passwort. Admins haben hier zusätzlich die Sektion **Admin** mit Anfragen, Nutzern, freier Sammlung und Update. Unten steht für alle die installierte Version.
+- **Konto:** eigene Anfragen (Mitglieder), Design hell/dunkel, Export, Abmelden und die Seite **Sicherheit** mit zweitem Faktor, Geräten und Passwort. Admins haben hier zusätzlich die Sektion **Admin** mit Anfragen, Nutzern und Update. Unten steht für alle die installierte Version.
 - **Zurück:** Songs und Unterseiten haben oben eine feste Leiste mit Pfeil. Von einem Song geht es an dieselbe Stelle der Liste zurück, Suche und Filter bleiben erhalten.
 - **Login:** Name und Passwort, danach bei Bedarf der Code.
 
@@ -111,4 +111,4 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 3. **Installation:** Proxmox-Skript und Update, damit die App früh auf echten Geräten läuft. Vorher kommen zweiter Faktor und Geräteliste, weil die App dann im Internet steht. *Umgesetzt, auf echtem Proxmox noch nicht getestet.*
 4. **Noten und Dateien:** Guitar Pro, MusicXML, ChordPro/Text, PDF/Foto. *Umgesetzt, ohne Ton.*
 5. **Offline** (nur Favoriten) und Installation auf dem Startbildschirm. *Umgesetzt, auf echten Handys noch nicht getestet.*
-6. **Ergänzungen:** freie Sammlung, Tags, Update-Knopf, Übungsstatus, Export. *Die ersten drei sind umgesetzt, Übungsstatus und Export fehlen noch.*
+6. **Ergänzungen:** Tags, Update-Knopf, Übungsstatus, Export. *Die ersten beiden sind umgesetzt, Übungsstatus und Export fehlen noch.*

@@ -54,26 +54,17 @@
 </script>
 
 <section aria-label={t.tuner.title}>
-  {#if choices.length > 1}
-    <label>
-      {t.tuner.tuning}
-      <select bind:value={tuning} onchange={reset}>
-        {#each choices as name (name)}<option value={name}>{t.tuner.tunings[name]}</option>{/each}
-      </select>
-    </label>
-  {/if}
-
   <div class={['display', verdict, { close: cents !== undefined && Math.abs(cents) <= CLOSE }]}>
     <TunerGauge note={shownNote === undefined ? '' : pitchName(shownNote)} {cents} inTune={IN_TUNE} />
     <p role="status">
-      {#if verdict}{t.tuner.verdicts[verdict]}{:else if tuner.running}{t.tuner.listening}{:else}{t.tuner.off}{/if}
+      {#if verdict}
+        {t.tuner.verdicts[verdict]} <span class="muted">{t.tuner.cents(cents!, tuner.frequency!)}</span>
+      {:else if tuner.running}{t.tuner.listening}{/if}
     </p>
-    <p class="muted">{cents === undefined ? ' ' : t.tuner.cents(cents, tuner.frequency!)}</p>
   </div>
 
   {#if strings.length}
     <StringPicker {strings} bind:chosen {target} {tuned} />
-    <p class="muted hint">{t.tuner.stringsHint}</p>
   {:else if instrument === 'piano'}
     <div class="keys">
       <PianoDiagram keys={keyboard(1, new Set(target === undefined ? [] : [target % 12]))} label={t.tuner.key} />
@@ -81,21 +72,40 @@
   {/if}
 
   {#if tuner.error}<p class="error" role="alert">{t.tuner.errors[tuner.error]}</p>{/if}
-  <button class={['button', { primary: !tuner.running }]} onclick={() => (tuner.running ? tuner.stop() : tuner.start())}>
-    {tuner.running ? t.tuner.stop : t.tuner.start}
-  </button>
-  {#if !tuner.running}<p class="muted hint">{t.tuner.privacy}</p>{/if}
+  <div class="controls">
+    {#if choices.length > 1}
+      <select aria-label={t.tuner.tuning} bind:value={tuning} onchange={reset}>
+        {#each choices as name (name)}<option value={name}>{t.tuner.tunings[name]}</option>{/each}
+      </select>
+    {/if}
+    <button class={['button', { primary: !tuner.running }]} onclick={() => (tuner.running ? tuner.stop() : tuner.start())}>
+      {tuner.running ? t.tuner.stop : t.tuner.start}
+    </button>
+  </div>
 </section>
 
 <style>
-  section { display: grid; gap: 1rem; }
-  .display { display: grid; gap: 0.25rem; padding: 1rem; text-align: center; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); }
+  /* The scale takes the height that the rest leaves, so that nobody has to scroll. */
+  section {
+    /* The strings are as high as the piano keys. */
+    --picker-height: min(10.5rem, 22dvh);
+    --gauge-height: calc(100dvh - 17rem - var(--picker-height));
+    display: grid; gap: 1rem;
+  }
+  .controls { display: flex; gap: 0.75rem; }
+  .controls select { flex: 1; min-width: 0; text-overflow: ellipsis; }
+  .controls .button { flex: 0 0 auto; min-width: 7rem; }
+  .controls .button:only-child { flex: 1; }
+  .display { padding: 0.75rem; text-align: center; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); }
   /* The color says how far it is, the scale in which direction. */
   .low, .high { color: var(--mark); }
   .close { color: var(--near); }
   .good { color: var(--good); border-color: var(--good); }
-  [role='status'] { font-size: 1.125rem; font-weight: 600; }
-  .display .muted { font-size: 0.875rem; font-variant-numeric: tabular-nums; white-space: pre; }
-  .keys { width: 100%; max-width: 16rem; margin: 0 auto; }
-  .hint { margin-top: -0.5rem; font-size: 0.875rem; }
+  /* Keeps its height while empty, so that nothing jumps. */
+  [role='status'] { min-height: 1.5rem; font-weight: 600; }
+  .display .muted { font-size: 0.875rem; font-weight: 400; font-variant-numeric: tabular-nums; }
+  .keys { width: 100%; height: var(--picker-height); }
+  @media (max-height: 36rem) {
+    section { --picker-height: 15dvh; gap: 0.75rem; }
+  }
 </style>

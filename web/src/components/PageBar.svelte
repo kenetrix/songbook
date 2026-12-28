@@ -37,7 +37,7 @@
 <style>
   header {
     --top: env(safe-area-inset-top);
-    position: sticky; top: 0; z-index: 1;
+    position: sticky; top: 0; z-index: 2;
     display: flex; align-items: center; gap: 0.25rem;
     min-height: calc(3.5rem + var(--top));
     margin: calc(-1 * max(1rem, var(--top))) -1rem 0.5rem;
@@ -46,6 +46,12 @@
     border-bottom: 1px solid transparent;
   }
   .scrolled { border-color: var(--line); }
+  /* On phones it looks like the bar at the bottom, clearly apart from the page. */
+  @media (max-width: 59.99rem) {
+    header { background: var(--raised); border-color: var(--line); }
+    /* Keeps the page from showing above the bar while the screen bounces. */
+    header::before { content: ''; position: absolute; inset: auto 0 100%; height: 50vh; background: inherit; }
+  }
   a { flex: none; padding: 0 0.625rem; }
   h1, .title { flex: 1; min-width: 0; }
   .title { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

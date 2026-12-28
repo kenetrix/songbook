@@ -84,10 +84,10 @@ func (r *Songs) Get(ctx context.Context, userID, id int64) (song.Song, error) {
 	s := song.Song{ID: id}
 	var created, updated int64
 	err := r.db.QueryRowContext(ctx, `
-		SELECT title, artist, note, collection_id, status, review_note, COALESCE(requested_by, 0), created_at, updated_at,
+		SELECT title, artist, note, status, review_note, COALESCE(requested_by, 0), created_at, updated_at,
 		       EXISTS (SELECT 1 FROM favorites WHERE song_id = songs.id AND user_id = ?)
 		FROM songs WHERE id = ?`, userID, id).
-		Scan(&s.Title, &s.Artist, &s.Note, &s.CollectionID, &s.Status, &s.ReviewNote, &s.RequestedBy, &created, &updated, &s.Favorite)
+		Scan(&s.Title, &s.Artist, &s.Note, &s.Status, &s.ReviewNote, &s.RequestedBy, &created, &updated, &s.Favorite)
 	if errors.Is(err, sql.ErrNoRows) {
 		return song.Song{}, song.ErrNotFound
 	}
@@ -130,11 +130,6 @@ func (r *Songs) Tags(ctx context.Context) ([]string, error) {
 	return r.texts(ctx, `
 		SELECT DISTINCT t.name FROM song_tags t JOIN songs s ON s.id = t.song_id
 		WHERE s.status = 'published'`)
-}
-
-// CollectionIDs implements song.Repository.
-func (r *Songs) CollectionIDs(ctx context.Context) ([]string, error) {
-	return r.texts(ctx, `SELECT collection_id FROM songs WHERE collection_id <> ''`)
 }
 
 // texts runs a query for a single text column.
@@ -197,9 +192,9 @@ func (r *Songs) Create(ctx context.Context, s song.Song) (int64, error) {
 	var id int64
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `
-			INSERT INTO songs (title, artist, note, collection_id, status, requested_by, created_at, updated_at)
-			VALUES (?, ?, ?, ?, ?, NULLIF(?, 0), ?, ?)`,
-			s.Title, s.Artist, s.Note, s.CollectionID, s.Status, s.RequestedBy, toMillis(s.CreatedAt), toMillis(s.UpdatedAt))
+			INSERT INTO songs (title, artist, note, status, requested_by, created_at, updated_at)
+			VALUES (?, ?, ?, ?, NULLIF(?, 0), ?, ?)`,
+			s.Title, s.Artist, s.Note, s.Status, s.RequestedBy, toMillis(s.CreatedAt), toMillis(s.UpdatedAt))
 		if err != nil {
 			return err
 		}

@@ -14,7 +14,6 @@ import (
 	"testing/fstest"
 
 	"songbook/internal/auth"
-	"songbook/internal/collection"
 	"songbook/internal/httpapi"
 	"songbook/internal/song"
 	"songbook/internal/storage"
@@ -41,14 +40,9 @@ func newAPI(t *testing.T) *api {
 		t.Fatal(err)
 	}
 	songs := song.NewService(storage.NewSongs(db))
-	freeSongs, err := collection.NewService(songs)
-	if err != nil {
-		t.Fatal(err)
-	}
 	return &api{t: t, handler: httpapi.New(httpapi.Options{
 		Songs:          songs,
 		Auth:           authService,
-		Collection:     freeSongs,
 		Updates:        update.NewService("v1.0.0", t.TempDir(), "", "http://127.0.0.1:1"),
 		Logger:         slog.New(slog.DiscardHandler),
 		Frontend:       fstest.MapFS{"index.html": {Data: []byte("<title>Songbook</title>")}},
@@ -120,7 +114,7 @@ var memberRoutes = []string{
 }
 
 var adminRoutes = []string{
-	"GET /api/collection", "POST /api/collection", "GET /api/update", "GET /api/update/latest", "POST /api/update",
+	"GET /api/update", "GET /api/update/latest", "POST /api/update",
 	"POST /api/songs", "PUT /api/songs/1", "DELETE /api/songs/1", "PUT /api/requests/1/review",
 	"GET /api/users", "DELETE /api/users/1", "POST /api/users/1/reset-link", "DELETE /api/users/1/second-factor", "POST /api/invites",
 }

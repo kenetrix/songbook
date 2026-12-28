@@ -7,7 +7,6 @@
   import { router, type Route } from './lib/state/router.svelte';
   import { session } from './lib/state/session.svelte';
   import AccountPage from './pages/AccountPage.svelte';
-  import CollectionPage from './pages/CollectionPage.svelte';
   import EditPage from './pages/EditPage.svelte';
   import InstrumentPage from './pages/InstrumentPage.svelte';
   import InvitePage from './pages/InvitePage.svelte';
@@ -19,12 +18,12 @@
   import UpdatePage from './pages/UpdatePage.svelte';
   import UsersPage from './pages/UsersPage.svelte';
 
-  const adminPages: Route['page'][] = ['users', 'collection', 'update', 'edit'];
+  const adminPages: Route['page'][] = ['users', 'update', 'edit'];
   /** Members end up in the library when they open a page for admins. */
   const route = $derived<Route>(
     adminPages.includes(router.route.page) && !session.isAdmin ? { page: 'songs' } : router.route,
   );
-  const showNav = $derived(['songs', 'instrument', 'account', 'security', 'requests', 'users', 'collection', 'update'].includes(route.page));
+  const showNav = $derived(['songs', 'instrument', 'account', 'security', 'requests', 'users', 'update'].includes(route.page));
 
   session.restore();
 
@@ -59,8 +58,6 @@
       <RequestsPage />
     {:else if route.page === 'users'}
       <UsersPage />
-    {:else if route.page === 'collection'}
-      <CollectionPage />
     {:else if route.page === 'update'}
       <UpdatePage />
     {:else if route.page === 'song'}

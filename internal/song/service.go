@@ -18,16 +18,13 @@ type Repository interface {
 	List(ctx context.Context, userID int64, f Filter) ([]Summary, error)
 	// Tags returns the tags of all published songs in any order.
 	Tags(ctx context.Context) ([]string, error)
-	// CollectionIDs returns the pieces of the free collection that are in use.
-	CollectionIDs(ctx context.Context) ([]string, error)
 	// Get returns a song in any state, with the favorite flag and the play
 	// settings of the given user.
 	Get(ctx context.Context, userID, id int64) (Song, error)
 	// Create stores the song with its arrangements and returns the new ID.
 	Create(ctx context.Context, s Song) (int64, error)
 	// Update replaces the content of the song. Arrangements with a known ID keep
-	// it, those no longer listed are deleted. The review state and the
-	// collection ID are untouched.
+	// it, those no longer listed are deleted. The review state is untouched.
 	Update(ctx context.Context, s Song) error
 	SetFavorite(ctx context.Context, userID, id int64, favorite bool) error
 	SavePlaySettings(ctx context.Context, userID, arrangementID int64, p PlaySettings) error
@@ -75,11 +72,6 @@ func (s *Service) Tags(ctx context.Context) ([]string, error) {
 	}
 	sortTexts(tags)
 	return tags, nil
-}
-
-// CollectionIDs returns the pieces of the free collection that are in use.
-func (s *Service) CollectionIDs(ctx context.Context) ([]string, error) {
-	return s.repo.CollectionIDs(ctx)
 }
 
 // Favorites returns the complete favorites of the viewer in alphabetical order.

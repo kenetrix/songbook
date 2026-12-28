@@ -26,7 +26,6 @@
   const admin = $derived<MenuItem[]>([
     { path: paths.requests, label: t.requests.adminTitle, icon: 'inbox', badge: requests.pendingCount },
     { path: paths.users, label: t.users.title, icon: 'users' },
-    { path: paths.collection, label: t.collection.title, icon: 'songs' },
     { path: paths.update, label: t.update.title, icon: 'update' },
   ]);
 

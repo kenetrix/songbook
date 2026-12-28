@@ -19,7 +19,7 @@ Eine Web-App für dich und eingeladene Personen, die Gitarren-Tabs, Akkorde und 
 | HTTPS | Vorhandener Nginx Proxy Manager (NPM), stellt auch das Zertifikat bereit |
 | Erreichbarkeit | Aus dem Internet, alles hinter Login |
 | Code | Öffentliches GitHub-Repository |
-| Songquellen | Selbst eingeben, Dateien importieren, PDFs/Fotos hochladen, gemeinfreie Sammlung |
+| Songquellen | Selbst eingeben, Dateien importieren, PDFs/Fotos hochladen |
 | Klavier | Echtes Notensystem sowie Akkorde mit Tastenbild |
 | Ordnung | Favoriten, Suche und Filter, Tags, Übungsstatus |
 
@@ -119,7 +119,7 @@ Eine Web-App für dich und eingeladene Personen, die Gitarren-Tabs, Akkorde und 
 
 1. Die Oberfläche ist nur auf Deutsch.
 2. Akkorde werden international geschrieben (B und Bb statt H und B).
-3. Die gemeinfreie Sammlung startet klein, mit 23 Stücken. Akkorde und Klaviersätze sind eigens dafür geschrieben. Quelle und Lizenz werden pro Stück geprüft und gespeichert. Auch bei alten Werken kann die konkrete Notenausgabe geschützt sein.
+3. Eine mitgelieferte Sammlung gemeinfreier Lieder gibt es nicht. Sie war in v1.1.0 enthalten und wurde entfernt, weil die Qualität nicht überzeugt hat.
 
 ## Nicht in Version 1
 

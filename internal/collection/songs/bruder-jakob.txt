@@ -1,7 +1,0 @@
-title: Bruder Jakob
-artist: Traditional
-key: C
-tempo: 108
-tags: Kinderlied, Klavier leicht
-note: Gemeinfrei. Kanon aus Frankreich, 18. Jahrhundert. Leichter Satz für diese Sammlung.
-score: bruder-jakob.musicxml

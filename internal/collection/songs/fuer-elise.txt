@@ -1,7 +1,0 @@
-title: Für Elise (Anfang)
-artist: Ludwig van Beethoven
-key: Am
-tempo: 60
-tags: Klassik
-note: Gemeinfrei. Ludwig van Beethoven (1770–1827), WoO 59, 1810. Nur das Hauptthema.
-score: fuer-elise.musicxml

@@ -9,7 +9,6 @@ import (
 	"net/netip"
 
 	"songbook/internal/auth"
-	"songbook/internal/collection"
 	"songbook/internal/song"
 	"songbook/internal/update"
 )
@@ -18,7 +17,6 @@ import (
 type Options struct {
 	Songs          *song.Service
 	Auth           *auth.Service
-	Collection     *collection.Service
 	Updates        *update.Service
 	Logger         *slog.Logger
 	Frontend       fs.FS
@@ -28,7 +26,6 @@ type Options struct {
 type server struct {
 	songs          *song.Service
 	auth           *auth.Service
-	collection     *collection.Service
 	updates        *update.Service
 	log            *slog.Logger
 	trustedProxies []netip.Prefix
@@ -39,7 +36,6 @@ func New(o Options) http.Handler {
 	s := &server{
 		songs:          o.Songs,
 		auth:           o.Auth,
-		collection:     o.Collection,
 		updates:        o.Updates,
 		log:            o.Logger,
 		trustedProxies: o.TrustedProxies,
@@ -73,8 +69,6 @@ func New(o Options) http.Handler {
 	private.HandleFunc("PUT /api/songs/{id}", s.adminOnly(s.updateSong))
 	private.HandleFunc("DELETE /api/songs/{id}", s.adminOnly(s.deleteSong))
 	private.HandleFunc("PUT /api/requests/{id}/review", s.adminOnly(s.reviewRequest))
-	private.HandleFunc("GET /api/collection", s.adminOnly(s.listCollection))
-	private.HandleFunc("POST /api/collection", s.adminOnly(s.addFromCollection))
 	private.HandleFunc("GET /api/update", s.adminOnly(s.getUpdate))
 	private.HandleFunc("GET /api/update/latest", s.adminOnly(s.getLatestVersion))
 	private.HandleFunc("POST /api/update", s.adminOnly(s.requestUpdate))

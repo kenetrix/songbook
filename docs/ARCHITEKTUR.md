@@ -18,8 +18,7 @@ Ein Go-Programm liefert API und Oberfläche aus und speichert in SQLite. Zur Lau
 | `internal/song` | Fachlogik für Songs und Anfragen | `validation` |
 | `internal/auth` | Nutzer, Rollen, Einladungen, Sitzungen, Sperre nach Fehlversuchen | `validation` |
 | `internal/storage` | SQLite: Migrationen und SQL | `song`, `auth`, `validation` |
-| `internal/httpapi` | Routen, JSON, Cookies, Rechte, Fehlerantworten | `song`, `auth`, `collection`, `update`, `validation` |
-| `internal/collection` | freie Sammlung: eingebettete Stücke, Übernahme in die Songs | `song`, `validation` |
+| `internal/httpapi` | Routen, JSON, Cookies, Rechte, Fehlerantworten | `song`, `auth`, `update`, `validation` |
 | `internal/update` | sucht nach neuen Versionen und fordert Updates an | nichts Eigenes |
 | `internal/config` | Umgebungsvariablen | nichts Eigenes |
 | `web` | Quellcode der Oberfläche, wird eingebettet | nichts Eigenes |
@@ -82,6 +81,6 @@ Songtext wird so gespeichert, wie er eingegeben wurde. `parseSheet` macht daraus
 - **Admin-Login nur auf dem Server zurücksetzbar:** Sonst könnte eine gestohlene Admin-Sitzung das Konto übernehmen.
 - **Installation über die Community Scripts:** `proxmox/ct/songbook.sh` läuft auf dem Host und startet auch das Update, `proxmox/install/songbook-install.sh` läuft im neuen Container. Beide lädt das Framework direkt vom Branch `main`. Änderungen dort gelten also sofort, nicht erst mit der nächsten Version.
 - **Update ohne Rechte für die App:** Der Knopf legt nur die leere Datei `update-requested` im Datenordner ab. `songbook-update.path` bemerkt sie und startet `songbook-update.sh` als root. Es übernimmt keine Angaben aus der App, sondern lädt immer das neueste Release. Das Ergebnis steht in `/var/lib/songbook-update`, wo die App nur lesen darf. Im Datenordner arbeitet das Skript mit den Rechten der App, damit untergeschobene Links nichts anrichten. Startet die neue Version nicht, kommen altes Programm und alte Datenbank zurück. `update` in der Konsole nutzt dasselbe Skript.
-- **Freie Sammlung im Programm:** Je Stück eine Textdatei in `internal/collection/songs`, bei Noten dazu MusicXML. `songs.collection_id` merkt sich die Herkunft, damit nichts doppelt übernommen wird. Aufgenommen wird nur, was nachweislich gemeinfrei ist, mit eigenen Akkorden und Sätzen.
+- **Spalte `songs.collection_id`:** ungenutzt. Sie kennzeichnet Songs, die in v1.1.0 aus der inzwischen entfernten freien Sammlung übernommen wurden.
 - **Keine Proxy-Erkennung:** Angaben eines Proxys zählen nur, wenn seine Adresse in `SONGBOOK_TRUSTED_PROXIES` steht.
 - **Gesamtlimit beim Login:** 30 Versuche pro Minute über alle Adressen. Bei einem verteilten Angriff kann das auch neue Anmeldungen kurz verzögern; angemeldete Geräte sind nicht betroffen.

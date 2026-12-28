@@ -58,9 +58,6 @@ type Song struct {
 	Note   string
 	// Tags are free keywords, the same for everybody.
 	Tags []string
-	// CollectionID names the piece of the free collection this song was made
-	// from. It is empty for all others and never changes.
-	CollectionID string
 	// Favorite applies to the viewer who loaded the song.
 	Favorite bool
 	Status   Status

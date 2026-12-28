@@ -22,7 +22,7 @@
 
 <style>
   /* A piano looks the same in the dark. */
-  svg { width: 100%; }
+  svg { display: block; width: 100%; max-height: 100%; }
   .white { fill: #fff; stroke: #6b7570; }
   .black { fill: #1b2420; }
   circle { fill: #e5533a; }

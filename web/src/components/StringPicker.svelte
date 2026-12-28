@@ -28,22 +28,24 @@
       aria-label={t.tuner.string(strings.length - i, pitchName(pitch), isDone(pitch))}
       onclick={() => (chosen = chosen === i ? undefined : i)}
     >
-      <span class="peg">{pitchName(pitch)}</span>
+      <span class="peg">{pitchName(pitch)}{#if isDone(pitch)}<span class="check">✓</span>{/if}</span>
       <span class="string" style:width="{thickness(pitch)}px"></span>
-      <span class="check">{isDone(pitch) ? '✓' : ''}</span>
     </button>
   {/each}
 </div>
 
 <style>
-  .strings { display: grid; grid-template-columns: repeat(var(--count), 1fr); }
-  button { display: grid; justify-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
+  .strings { display: grid; grid-template-columns: repeat(var(--count), 1fr); height: var(--picker-height); }
+  button { display: grid; grid-template-rows: auto 1fr; justify-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
   .peg {
-    display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
+    position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;
     border: 2px solid var(--line); border-radius: 50%; background: var(--raised); font-weight: 600;
   }
-  .string { height: 4rem; background: var(--muted); }
-  .check { height: 1.5rem; color: var(--good); font-weight: 700; }
+  .string { background: var(--muted); }
+  .check {
+    position: absolute; top: -0.375rem; right: -0.375rem; width: 1.125rem; border-radius: 50%;
+    background: var(--good); color: var(--paper); font-size: 0.75rem; line-height: 1.125rem;
+  }
   .done .peg { border-color: var(--good); }
   .done .string { background: var(--good); }
   .sounding .peg { border-color: var(--ink); }

@@ -21,7 +21,6 @@ import (
 	"golang.org/x/term"
 
 	"songbook/internal/auth"
-	"songbook/internal/collection"
 	"songbook/internal/config"
 	"songbook/internal/httpapi"
 	"songbook/internal/song"
@@ -119,16 +118,10 @@ func serve(ctx context.Context, cfg config.Config, authService *auth.Service, so
 		logger.Warn("no account set up yet, run: songbook set-password")
 	}
 
-	freeSongs, err := collection.NewService(songs)
-	if err != nil {
-		return err
-	}
-
 	srv := &http.Server{
 		Handler: httpapi.New(httpapi.Options{
 			Songs:          songs,
 			Auth:           authService,
-			Collection:     freeSongs,
 			Updates:        update.NewService(version, cfg.DataDir, cfg.UpdateDir, update.LatestURL),
 			Logger:         logger,
 			Frontend:       web.Files(),

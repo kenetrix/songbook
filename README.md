@@ -11,7 +11,6 @@ Dein Songbuch für Gitarre und Klavier: auf dem Handy, Tablet und PC, auf deinem
 - 📥 **Import:** Guitar Pro, MusicXML, ChordPro, PDF und Fotos
 - 🎯 **Stimmgerät und Metronom** für Gitarre, Bass und Klavier
 - 📴 **Ohne Internet:** deine Favoriten sind immer dabei
-- 📚 **Startbestand:** 23 gemeinfreie Lieder und Klavierstücke zum Übernehmen
 - 👥 **Gemeinsam:** Leute per Link einladen, sie können Songs vorschlagen
 
 ## Installieren
