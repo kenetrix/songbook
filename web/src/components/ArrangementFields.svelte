@@ -100,7 +100,7 @@
   @media (min-width: 60rem) { .lyrics { justify-self: start; } }
   .switch { display: flex; gap: 0.5rem; }
   .switch .button { flex: 1; }
-  .switch [aria-pressed='true'] { border-color: var(--mark); font-weight: 600; }
+  .switch [aria-pressed='true'] { background: var(--marker); color: var(--on-marker); border-color: var(--accent); font-weight: 600; }
   textarea { min-height: 22rem; font: 1rem/1.5 var(--mono); resize: vertical; }
   section { min-width: 0; min-height: 22rem; }
   .panes:not(.preview) section, .panes.preview textarea { display: none; }

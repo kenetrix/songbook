@@ -31,7 +31,7 @@
 <style>
   /* A piano looks the same in the dark. */
   svg { display: block; width: 100%; max-height: 100%; }
-  .white { fill: #fff; stroke: #6b7570; }
-  .black { fill: #1b2420; }
-  circle { fill: #e5533a; }
+  .white { fill: #fff; stroke: #66656a; }
+  .black { fill: #3b3b3e; }
+  circle { fill: #e06a10; }
 </style>

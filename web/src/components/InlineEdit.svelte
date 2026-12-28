@@ -79,6 +79,6 @@
   /* Takes the place of the text, so that nothing moves. */
   input {
     width: 100%; max-width: 24rem; min-height: 0; height: 1.3em; padding: 0; border: 0; border-radius: 0; outline: 0;
-    box-shadow: 0 2px var(--mark); background: none; color: inherit; font: inherit;
+    box-shadow: 0 2px var(--accent); background: none; color: inherit; font: inherit;
   }
 </style>

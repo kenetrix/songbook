@@ -1,26 +1,39 @@
-/* Colors: ink on light paper, chords as if marked with a red pencil. */
+/* Pencil on paper with orange highlights. The dark scheme is chalk on a blackboard. */
 :root {
   color-scheme: light dark;
-  --paper: light-dark(#f5f7f4, #141816);
-  --raised: light-dark(#ffffff, #1e2421);
-  --ink: light-dark(#18211d, #e7ece8);
-  --muted: light-dark(#5a6861, #9aa8a0);
-  --line: light-dark(#d6ddd8, #313a35);
-  --mark: light-dark(#b02f16, #ff8c72);
+  --paper: light-dark(#f3f0e8, #20302a);
+  /* Another sheet lying on the paper. */
+  --raised: light-dark(#fbf9f3, #293b34);
+  --ink: light-dark(#3b3b3e, #f3f1e8);
+  --muted: light-dark(#66656a, #b4c1b8);
+  --line: light-dark(#c9c4b7, #4f665b);
+  /* Orange for text, for filled shapes and as a highlighter behind text. */
+  --mark: light-dark(#ad4700, #ffab6b);
+  --accent: light-dark(#d9600a, #ffab6b);
+  --on-accent: light-dark(#ffffff, #20302a);
+  --marker: light-dark(#ffc78f, #ffab6b);
+  --on-marker: light-dark(#3b3b3e, #20302a);
+  --danger: light-dark(#b3261e, #ffa08c);
   --near: light-dark(#8a5a00, #f0c05a);
-  --good: light-dark(#1f7a3d, #6fd08c);
-  --action: light-dark(#1b2420, #e7ece8);
-  --on-action: light-dark(#ffffff, #141816);
-  --radius: 10px;
+  --good: light-dark(#1f7a3d, #8ee0a4);
+  --action: light-dark(#55555a, #f3f1e8);
+  --on-action: light-dark(#fbf9f3, #20302a);
+  --shadow: 0 1px 3px light-dark(rgb(70 60 40 / 0.16), transparent);
+  /* Slightly uneven, as if drawn by hand. */
+  --radius: 12px 8px 13px 7px / 8px 13px 7px 12px;
   --page: 46rem;
   --mono: ui-monospace, 'Cascadia Mono', 'SF Mono', Menlo, Consolas, monospace;
   font: 100%/1.5 system-ui, sans-serif;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--grain) var(--paper);
 }
-/* All colors use light-dark(), so switching the scheme is enough. */
+/* All colors use light-dark(), so switching the scheme is enough for them. */
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
+/* The grain of the paper and the chalk dust on the board, also for what lies on it but should look like it. Images cannot use light-dark(). */
+:root { --grain: url('/board.svg'); }
+:root[data-theme='light'] { --grain: url('/paper.svg'); }
+@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) { --grain: url('/paper.svg'); } }
 *, *::before, *::after { box-sizing: border-box; }
 /* Keeps the page in place when the scrollbar comes and goes. */
 html { scrollbar-gutter: stable; }
@@ -28,7 +41,7 @@ body { margin: 0; -webkit-text-size-adjust: 100%; }
 h1, h2, p { margin: 0; }
 h1 { font-size: 1.375rem; line-height: 1.25; text-wrap: balance; }
 a { color: inherit; }
-:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* 16px keeps iOS from zooming in when a field is tapped. */
 input, select, textarea, button { font: inherit; color: inherit; }
@@ -58,7 +71,7 @@ label > :is(input, select, textarea) { font-size: 1rem; color: var(--ink); }
   cursor: pointer;
 }
 .button.primary { background: var(--action); color: var(--on-action); border-color: var(--action); font-weight: 600; }
-.button.danger { color: var(--mark); }
+.button.danger { color: var(--danger); }
 .button.bare { border: 0; padding: 0 0.5rem; min-width: 2.75rem; }
 .button:disabled { opacity: 0.55; cursor: default; }
 
@@ -69,7 +82,7 @@ label > :is(input, select, textarea) { font-size: 1rem; color: var(--ink); }
   color: inherit;
   background: var(--raised);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: var(--radius);
 }
 .modal::backdrop { background: rgb(0 0 0 / 0.55); }
 .modal .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.5rem; }
@@ -77,7 +90,7 @@ label > :is(input, select, textarea) { font-size: 1rem; color: var(--ink); }
   .modal { margin-bottom: calc(1rem + env(safe-area-inset-bottom)); }
 }
 
-.card { background: var(--raised); border: 1px solid var(--line); border-radius: 14px; }
+.card { background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
 
 .badge {
   min-width: 1.5rem;
@@ -92,4 +105,4 @@ label > :is(input, select, textarea) { font-size: 1rem; color: var(--ink); }
 
 .page { max-width: var(--page); margin: 0 auto; padding: 1rem; padding-top: max(1rem, env(safe-area-inset-top)); }
 .muted { color: var(--muted); }
-.error { color: var(--mark); }
+.error { color: var(--danger); }

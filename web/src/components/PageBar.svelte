@@ -42,7 +42,7 @@
     min-height: calc(3.5rem + var(--top));
     margin: calc(-1 * max(1rem, var(--top))) -1rem 0.5rem;
     padding: var(--top) 0.5rem 0;
-    background: var(--paper);
+    background: var(--grain) var(--paper);
     border-bottom: 1px solid transparent;
   }
   .scrolled { border-color: var(--line); }

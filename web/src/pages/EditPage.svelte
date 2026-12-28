@@ -423,7 +423,7 @@
     position: sticky; bottom: var(--nav-height, 0px); z-index: 1;
     display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem;
     margin: 0 -1rem -1rem; padding: 0.75rem 1rem;
-    background: var(--paper); border-top: 1px solid var(--line);
+    background: var(--grain) var(--paper); border-top: 1px solid var(--line);
   }
   footer p { grid-column: 1 / -1; }
   @media (min-width: 60rem) {

@@ -49,8 +49,8 @@
   line { stroke: var(--muted); stroke-width: 1; }
   .nut { stroke: var(--ink); stroke-width: 4; }
   .mark { fill: none; stroke: var(--ink); stroke-width: 1.5; }
-  .dot { fill: var(--mark); }
-  .bar { stroke: var(--mark); stroke-width: 14; stroke-linecap: round; }
+  .dot { fill: var(--accent); }
+  .bar { stroke: var(--accent); stroke-width: 14; stroke-linecap: round; }
   text { fill: var(--ink); font-size: 13px; text-anchor: middle; }
   .name { fill: var(--muted); font-size: 13px; }
 </style>

@@ -36,5 +36,5 @@
 
 <style>
   .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
-  .choices [aria-pressed='true'] { border-color: var(--mark); font-weight: 600; }
+  .choices [aria-pressed='true'] { background: var(--marker); color: var(--on-marker); border-color: var(--accent); font-weight: 600; }
 </style>

@@ -52,6 +52,6 @@
   .arm { transform-origin: 160px 178px; }
   .rod { stroke: var(--ink); stroke-width: 4; }
   .weight { fill: var(--muted); }
-  .accent { fill: var(--mark); }
+  .accent { fill: var(--accent); }
   .pivot { fill: var(--ink); }
 </style>

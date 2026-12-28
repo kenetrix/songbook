@@ -31,5 +31,5 @@
 <style>
   .body { display: grid; gap: 0.75rem; padding: 1.25rem; }
   h2 { font-size: 1.125rem; line-height: 1.3; overflow-wrap: anywhere; }
-  .destructive { background: var(--mark); color: var(--paper); border-color: var(--mark); font-weight: 600; }
+  .destructive { background: var(--danger); color: var(--paper); border-color: var(--danger); font-weight: 600; }
 </style>

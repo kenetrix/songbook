@@ -71,7 +71,7 @@
   .piece { display: inline-flex; flex-direction: column; vertical-align: bottom; white-space: pre; }
   .piece > span { min-height: 1.4em; font-weight: 600; }
   .bare .piece > span { height: 0; min-height: 0; visibility: hidden; }
-  b, .chord { min-height: 1.4em; padding: 0 0.35em 0 0; color: color-mix(in oklab, var(--mark) 50%, var(--muted)); font-size: calc(0.8125rem * var(--scale)); font-weight: 500; line-height: 1.4; text-align: left; }
+  b, .chord { min-height: 1.4em; padding: 0 0.35em 0 0; color: color-mix(in oklab, var(--mark) 75%, var(--muted)); font-size: calc(0.8125rem * var(--scale)); font-weight: 500; line-height: 1.4; text-align: left; }
   .chord { position: relative; border: 0; background: none; cursor: pointer; }
   /* A larger area to tap than the text itself. */
   .chord::after { content: ''; position: absolute; inset: -0.5rem 0 -0.625rem -0.25rem; }

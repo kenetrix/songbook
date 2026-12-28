@@ -92,8 +92,8 @@
   .theme + :global(div) { border-block: 1px solid var(--line); }
   .choices { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0.1875rem; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); }
   .choices button { min-height: 2.5rem; padding: 0 0.25rem; border: 0; border-radius: 7px; background: none; color: var(--muted); cursor: pointer; }
-  .choices [aria-pressed='true'] { background: var(--action); color: var(--on-action); font-weight: 600; }
-  .logout { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-height: 3.5rem; padding: 0 1rem; border: 0; background: none; color: var(--mark); cursor: pointer; }
+  .choices [aria-pressed='true'] { background: var(--marker); color: var(--on-marker); border-color: var(--accent); font-weight: 600; }
+  .logout { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-height: 3.5rem; padding: 0 1rem; border: 0; background: none; color: var(--danger); cursor: pointer; }
   .logout:focus-visible { outline-offset: -3px; }
   .version { margin-top: 1.25rem; font-size: 0.875rem; text-align: center; }
 </style>

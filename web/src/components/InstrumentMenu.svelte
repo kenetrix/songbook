@@ -40,8 +40,8 @@
   }
   .circle :global(svg) { width: 2rem; height: 2rem; }
   a:focus-visible { outline: none; }
-  a:focus-visible .circle, a:hover .circle { border-color: var(--mark); color: var(--mark); }
-  a:focus-visible .circle { outline: 3px solid var(--mark); outline-offset: 2px; }
+  a:focus-visible .circle, a:hover .circle { border-color: var(--accent); color: var(--accent); }
+  a:focus-visible .circle { outline: 3px solid var(--accent); outline-offset: 2px; }
   @keyframes rise { from { opacity: 0; transform: translateY(1.5rem) scale(0.6); } }
   @media (prefers-reduced-motion: reduce) { a { animation: none; } }
   /* Next to the navigation at the side. */

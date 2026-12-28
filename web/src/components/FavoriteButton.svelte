@@ -37,5 +37,5 @@
 
 <style>
   button { color: var(--muted); }
-  .on { color: var(--mark); }
+  .on { color: var(--accent); }
 </style>

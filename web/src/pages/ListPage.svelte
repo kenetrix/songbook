@@ -148,7 +148,7 @@
   /* Always a single line, however many tags there are. */
   .filters { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
   .filters .button { flex: none; min-height: 2.5rem; border-radius: 1.25rem; }
-  .filters [aria-pressed='true'] { background: var(--action); color: var(--on-action); border-color: var(--action); }
+  .filters [aria-pressed='true'] { background: var(--marker); color: var(--on-marker); border-color: var(--accent); }
   .filters .favorites { width: 2.75rem; padding: 0; }
   .favorites :global(svg) { width: 1.25rem; height: 1.25rem; }
   .filters .tag { flex: 0 1 auto; min-width: 0; gap: 0.25rem; padding-right: 0.75rem; }

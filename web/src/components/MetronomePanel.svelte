@@ -54,18 +54,18 @@
     display: grid; place-items: center; width: 2rem; height: 2rem;
     border: 2px solid var(--line); border-radius: 50%; color: var(--muted); font-size: 0.875rem; font-weight: 600;
   }
-  .beats .first { border-color: var(--mark); }
+  .beats .first { border-color: var(--accent); }
   .beats .now { background: var(--ink); border-color: var(--ink); color: var(--paper); transform: scale(1.2); }
-  .beats .first.now { background: var(--mark); border-color: var(--mark); }
+  .beats .first.now { background: var(--accent); border-color: var(--accent); }
   .tempo { display: flex; align-items: center; justify-content: center; gap: 1rem; }
   output { display: grid; min-width: 11rem; text-align: center; }
   output span { font-size: 0.875rem; }
   strong { font-size: 4rem; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  input { padding: 0; border: 0; background: none; accent-color: var(--mark); }
+  input { padding: 0; border: 0; background: none; accent-color: var(--accent); }
   .bars { display: grid; gap: 0.5rem; font-size: 0.875rem; }
   .choices { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.5rem; }
   .choices .button { padding: 0; font-size: 1rem; }
-  .choices [aria-pressed='true'] { border-color: var(--mark); font-weight: 600; }
+  .choices [aria-pressed='true'] { background: var(--marker); color: var(--on-marker); border-color: var(--accent); font-weight: 600; }
   .actions { display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem; }
   .actions .button { min-height: 3.25rem; }
   .hint { margin-top: -0.5rem; font-size: 0.875rem; }

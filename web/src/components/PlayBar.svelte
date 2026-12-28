@@ -108,7 +108,7 @@
     position: fixed; z-index: 2; inset: auto 0 0; width: min(100%, 32rem); margin-inline: auto;
     padding-bottom: env(safe-area-inset-bottom);
     background: var(--raised); border-top: 1px solid var(--line); border-radius: 1.25rem 1.25rem 0 0;
-    box-shadow: 0 -0.5rem 1.5rem rgb(0 0 0 / 0.14);
+    box-shadow: 0 -0.5rem 1.5rem light-dark(rgb(70 60 40 / 0.14), rgb(0 0 0 / 0.14));
   }
   @media (min-width: 32rem) { .bar { border-inline: 1px solid var(--line); } }
   /* The play button stays in the middle, whatever is beside it. */
@@ -125,7 +125,7 @@
   .scroll { grid-column: 2; display: flex; align-items: flex-start; gap: 0.5rem; }
   .step, .play { display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
   .step:disabled { opacity: 0.4; cursor: default; }
-  .play { background: var(--mark); color: var(--paper); }
+  .play { background: var(--accent); color: var(--on-accent); }
   .start { display: grid; justify-items: center; gap: 0.25rem; }
   output { min-width: 4rem; font-size: 0.75rem; line-height: 1.2; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
   .panel { display: grid; gap: 0.75rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }

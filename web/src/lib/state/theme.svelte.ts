@@ -3,7 +3,7 @@ export type Theme = (typeof themes)[number];
 
 const STORAGE_KEY = 'theme';
 /** Color of the browser bar, matches --paper in app.css. */
-const barColors = { light: '#f5f7f4', dark: '#141816' };
+const barColors = { light: '#f3f0e8', dark: '#20302a' };
 
 function storedTheme(): Theme {
   const stored = localStorage.getItem(STORAGE_KEY);

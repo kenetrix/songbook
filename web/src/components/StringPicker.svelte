@@ -50,7 +50,7 @@
   .done .string { background: var(--good); }
   .sounding .peg { border-color: var(--ink); }
   .sounding .string { background: var(--ink); animation: vibrate 0.08s linear infinite alternate; }
-  [aria-pressed='true'] .peg { background: var(--action); color: var(--on-action); }
+  [aria-pressed='true'] .peg { background: var(--marker); color: var(--on-marker); border-color: var(--accent); }
   @keyframes vibrate { from { transform: translateX(-1.5px); } to { transform: translateX(1.5px); } }
   @media (prefers-reduced-motion: reduce) { .sounding .string { animation: none; } }
 </style>

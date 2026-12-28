@@ -106,7 +106,7 @@
     cursor: pointer;
   }
   .tab[aria-current] { color: var(--ink); font-weight: 600; }
-  .tab[aria-current] .icon, .tab[aria-expanded='true'] .icon { color: var(--mark); }
+  .tab[aria-current] .icon, .tab[aria-expanded='true'] .icon { color: var(--accent); }
   .icon { position: relative; display: flex; }
   .badge { position: absolute; top: -0.375rem; left: 0.875rem; min-width: 1.125rem; padding: 0 0.25rem; font-size: 0.6875rem; line-height: 1.125rem; }
   @media (min-width: 60rem) {
