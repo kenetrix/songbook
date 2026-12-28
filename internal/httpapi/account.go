@@ -16,6 +16,22 @@ type sessionJSON struct {
 	Current bool      `json:"current"`
 }
 
+func (s *server) changeName(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if err := readJSON(w, r, &in); err != nil {
+		return err
+	}
+	before := currentUser(r)
+	user, err := s.auth.ChangeName(r.Context(), before.ID, in.Name)
+	if err != nil {
+		return err
+	}
+	s.log.Info("name changed", "user", before.Name, "name", user.Name)
+	return s.writeJSON(w, http.StatusOK, userJSON(user))
+}
+
 func (s *server) changePassword(w http.ResponseWriter, r *http.Request) error {
 	var in struct {
 		Current  string `json:"current"`

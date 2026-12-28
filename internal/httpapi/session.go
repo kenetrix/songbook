@@ -26,18 +26,17 @@ func (s *server) sessionToken(r *http.Request) string {
 }
 
 func (s *server) setSessionCookie(w http.ResponseWriter, r *http.Request, token string) {
-	s.writeCookie(w, r, token, int(auth.SessionLifetime.Seconds()))
+	s.writeCookie(w, r, cookieName(s.isHTTPS(r)), token, int(auth.SessionLifetime.Seconds()))
 }
 
 func (s *server) clearSessionCookie(w http.ResponseWriter, r *http.Request) {
-	s.writeCookie(w, r, "", -1)
+	s.writeCookie(w, r, cookieName(s.isHTTPS(r)), "", -1)
 }
 
-func (s *server) writeCookie(w http.ResponseWriter, r *http.Request, value string, maxAge int) {
-	secure := s.isHTTPS(r)
+func (s *server) writeCookie(w http.ResponseWriter, r *http.Request, name, value string, maxAge int) {
 	http.SetCookie(w, &http.Cookie{
-		Name: cookieName(secure), Value: value, Path: "/", MaxAge: maxAge,
-		HttpOnly: true, Secure: secure, SameSite: http.SameSiteLaxMode,
+		Name: name, Value: value, Path: "/", MaxAge: maxAge,
+		HttpOnly: true, Secure: s.isHTTPS(r), SameSite: http.SameSiteLaxMode,
 	})
 }
 

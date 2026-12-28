@@ -11,6 +11,7 @@ import (
 
 	"songbook/internal/auth"
 	"songbook/internal/song"
+	"songbook/internal/sso"
 	"songbook/internal/update"
 	"songbook/internal/validation"
 )
@@ -48,8 +49,23 @@ func (s *server) handle(fn handlerFunc) http.HandlerFunc {
 	}
 }
 
-// writeError is the only place that translates errors into HTTP responses.
 func (s *server) writeError(w http.ResponseWriter, r *http.Request, err error) {
+	if errors.Is(err, context.Canceled) {
+		return // The client closed the connection.
+	}
+	status, body := describeError(err)
+	if status == http.StatusInternalServerError {
+		s.log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
+	}
+	if body.RetryAfter > 0 {
+		w.Header().Set("Retry-After", strconv.Itoa(body.RetryAfter))
+	}
+	s.writeJSON(w, status, map[string]errorBody{"error": body})
+}
+
+// describeError is the only place that translates errors for clients. It must
+// not use 502 to 504: the app takes them as a proxy that cannot reach the server.
+func describeError(err error) (int, errorBody) {
 	var invalid *validation.Error
 	var locked *auth.LockedError
 	var tooLarge *http.MaxBytesError
@@ -61,7 +77,6 @@ func (s *server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 			Code: string(invalid.Code), Message: invalid.Error(), Field: invalid.Field, Limit: invalid.Limit}
 	case errors.As(err, &locked):
 		seconds := int(math.Ceil(locked.RetryAfter.Seconds()))
-		w.Header().Set("Retry-After", strconv.Itoa(seconds))
 		status, body = http.StatusTooManyRequests, errorBody{
 			Code: "locked", Message: locked.Error(), RetryAfter: seconds}
 	case errors.As(err, &tooLarge):
@@ -96,17 +111,25 @@ func (s *server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 	case errors.Is(err, update.ErrUnsupported):
 		status, body = http.StatusConflict, errorBody{Code: "update_unsupported", Message: err.Error()}
 	case errors.Is(err, errUpdateCheck):
-		status, body = http.StatusBadGateway, errorBody{Code: "update_check_failed", Message: err.Error()}
+		status, body = http.StatusFailedDependency, errorBody{Code: "update_check_failed", Message: err.Error()}
 	case errors.Is(err, errRouteNotFound):
 		status, body = http.StatusNotFound, errorBody{Code: "not_found", Message: "unknown route"}
 	case errors.Is(err, errBadRequest):
 		status, body = http.StatusBadRequest, errorBody{Code: "bad_request", Message: "malformed request"}
-	case errors.Is(err, context.Canceled):
-		return // The client closed the connection.
-	default:
-		s.log.Error("request failed", "method", r.Method, "path", r.URL.Path, "error", err)
+	case errors.Is(err, auth.ErrIdentityUnknown):
+		status, body = http.StatusForbidden, errorBody{Code: "sso_unknown_account", Message: err.Error()}
+	case errors.Is(err, auth.ErrIdentityTaken):
+		status, body = http.StatusConflict, errorBody{Code: "sso_account_taken", Message: err.Error()}
+	case errors.Is(err, sso.ErrDisabled):
+		status, body = http.StatusNotFound, errorBody{Code: "sso_disabled", Message: err.Error()}
+	case errors.Is(err, sso.ErrUnreachable):
+		status, body = http.StatusFailedDependency, errorBody{Code: "sso_unreachable", Message: sso.ErrUnreachable.Error()}
+	case errors.Is(err, sso.ErrFlowInvalid):
+		status, body = http.StatusForbidden, errorBody{Code: "sso_expired", Message: err.Error()}
+	case errors.Is(err, sso.ErrRejected):
+		status, body = http.StatusForbidden, errorBody{Code: "sso_rejected", Message: sso.ErrRejected.Error()}
 	}
-	s.writeJSON(w, status, map[string]errorBody{"error": body})
+	return status, body
 }
 
 func (s *server) writeJSON(w http.ResponseWriter, status int, v any) error {

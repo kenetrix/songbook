@@ -10,6 +10,7 @@ import (
 
 	"songbook/internal/auth"
 	"songbook/internal/song"
+	"songbook/internal/sso"
 	"songbook/internal/update"
 )
 
@@ -17,6 +18,7 @@ import (
 type Options struct {
 	Songs          *song.Service
 	Auth           *auth.Service
+	SSO            *sso.Service
 	Updates        *update.Service
 	Logger         *slog.Logger
 	Frontend       fs.FS
@@ -26,6 +28,7 @@ type Options struct {
 type server struct {
 	songs          *song.Service
 	auth           *auth.Service
+	sso            *sso.Service
 	updates        *update.Service
 	log            *slog.Logger
 	trustedProxies []netip.Prefix
@@ -36,6 +39,7 @@ func New(o Options) http.Handler {
 	s := &server{
 		songs:          o.Songs,
 		auth:           o.Auth,
+		sso:            o.SSO,
 		updates:        o.Updates,
 		log:            o.Logger,
 		trustedProxies: o.TrustedProxies,
@@ -45,6 +49,7 @@ func New(o Options) http.Handler {
 	private := http.NewServeMux()
 	private.HandleFunc("GET /api/session", s.handle(s.getSession))
 	private.HandleFunc("DELETE /api/session", s.handle(s.logout))
+	private.HandleFunc("PUT /api/account/name", s.handle(s.changeName))
 	private.HandleFunc("PUT /api/account/password", s.handle(s.changePassword))
 	private.HandleFunc("GET /api/account/sessions", s.handle(s.listSessions))
 	private.HandleFunc("DELETE /api/account/sessions", s.handle(s.endOtherSessions))
@@ -52,6 +57,8 @@ func New(o Options) http.Handler {
 	private.HandleFunc("POST /api/account/second-factor/proposal", s.handle(s.proposeSecondFactor))
 	private.HandleFunc("PUT /api/account/second-factor", s.handle(s.enableSecondFactor))
 	private.HandleFunc("DELETE /api/account/second-factor", s.handle(s.disableSecondFactor))
+	private.HandleFunc("POST /api/account/sso", s.handle(s.beginLink))
+	private.HandleFunc("DELETE /api/account/sso", s.handle(s.unlink))
 	private.HandleFunc("GET /api/songs", s.handle(s.listSongs))
 	private.HandleFunc("GET /api/version", s.handle(s.getVersion))
 	private.HandleFunc("GET /api/tags", s.handle(s.listTags))
@@ -72,6 +79,9 @@ func New(o Options) http.Handler {
 	private.HandleFunc("GET /api/update", s.adminOnly(s.getUpdate))
 	private.HandleFunc("GET /api/update/latest", s.adminOnly(s.getLatestVersion))
 	private.HandleFunc("POST /api/update", s.adminOnly(s.requestUpdate))
+	private.HandleFunc("GET /api/sso/settings", s.adminOnly(s.getSSOSettings))
+	private.HandleFunc("PUT /api/sso/settings", s.adminOnly(s.saveSSOSettings))
+	private.HandleFunc("DELETE /api/sso/settings", s.adminOnly(s.deleteSSOSettings))
 	private.HandleFunc("GET /api/users", s.adminOnly(s.listUsers))
 	private.HandleFunc("DELETE /api/users/{id}", s.adminOnly(s.deleteUser))
 	private.HandleFunc("POST /api/users/{id}/reset-link", s.adminOnly(s.createResetLink))
@@ -82,6 +92,9 @@ func New(o Options) http.Handler {
 	public := http.NewServeMux()
 	public.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte("ok\n")) })
 	public.HandleFunc("POST /api/session", s.handle(s.login))
+	public.HandleFunc("GET /api/sso", s.handle(s.getSSO))
+	public.HandleFunc("GET /api/sso/start", s.startSSO)
+	public.HandleFunc("GET /api/sso/callback", s.finishSSO)
 	public.HandleFunc("POST /api/invites/inspect", s.handle(s.inspectInvite))
 	public.HandleFunc("POST /api/invites/accept", s.handle(s.acceptInvite))
 	public.Handle("/api/", s.requireSession(private))

@@ -17,8 +17,9 @@ Ein Go-Programm liefert API und Oberfläche aus und speichert in SQLite. Zur Lau
 | `internal/validation` | gemeinsamer Fehlertyp für ungültige Eingaben | nichts Eigenes |
 | `internal/song` | Fachlogik für Songs und Anfragen | `validation` |
 | `internal/auth` | Nutzer, Rollen, Einladungen, Sitzungen, Sperre nach Fehlversuchen | `validation` |
-| `internal/storage` | SQLite: Migrationen und SQL | `song`, `auth`, `validation` |
-| `internal/httpapi` | Routen, JSON, Cookies, Rechte, Fehlerantworten | `song`, `auth`, `update`, `validation` |
+| `internal/sso` | Anmeldung über einen OpenID-Connect-Anbieter wie Pocket ID | `auth`, `validation` |
+| `internal/storage` | SQLite: Migrationen und SQL | `song`, `auth`, `sso`, `validation` |
+| `internal/httpapi` | Routen, JSON, Cookies, Rechte, Fehlerantworten | `song`, `auth`, `sso`, `update`, `validation` |
 | `internal/update` | sucht nach neuen Versionen und fordert Updates an | nichts Eigenes |
 | `internal/config` | Umgebungsvariablen | nichts Eigenes |
 | `web` | Quellcode der Oberfläche, wird eingebettet | nichts Eigenes |
@@ -80,6 +81,10 @@ Songtext wird so gespeichert, wie er eingegeben wurde. `parseSheet` macht daraus
 - **Sperre nur im Arbeitsspeicher:** Fehlversuche werden nach einem Neustart vergessen. Dafür schreibt ein Angreifer nichts in die Datenbank.
 - **Zweiter Faktor (TOTP) ohne Bibliothek:** Der Algorithmus ist kurz und mit den Beispielwerten aus RFC 6238 getestet. Jeder Code gilt nur einmal. Das Geheimnis steht unverschlüsselt in der Datenbank, denn ein Schlüssel läge auf demselben Server.
 - **Eigene Sperre für Codes:** Sie zählt pro Konto statt pro Adresse, damit ein Angreifer mit bekanntem Passwort nicht von vielen Adressen aus raten kann.
+- **Single Sign-on (OpenID Connect):** `internal/sso` klärt mit `go-oidc`, wer jemand ist; `internal/auth` entscheidet, was das hier bedeutet. Der Ablauf nutzt PKCE, State und Nonce und steckt in einem signierten Cookie, der Server merkt sich also nichts.
+- **Konten werden nie über den Namen verknüpft:** Namen kann man sich beim Anbieter oft selbst aussuchen. Es zählen nur Aussteller und Subject, und zum Verknüpfen ist das Passwort nötig. Neue Konten entstehen nur, wenn der Admin das einschaltet, und immer als Mitglied.
+- **Zweiter Faktor beim Single Sign-on:** Dafür ist der Anbieter zuständig, die App fragt keinen eigenen Code ab.
+- **Adresse der App wird gespeichert:** Der Server kennt seine öffentliche Adresse hinter dem Proxy nicht sicher. Die Admin-Seite schlägt die des Browsers vor.
 - **Admin-Login nur auf dem Server zurücksetzbar:** Sonst könnte eine gestohlene Admin-Sitzung das Konto übernehmen.
 - **Installation über die Community Scripts:** `proxmox/ct/songbook.sh` läuft auf dem Host und startet auch das Update, `proxmox/install/songbook-install.sh` läuft im neuen Container. Beide lädt das Framework direkt vom Branch `main`. Änderungen dort gelten also sofort, nicht erst mit der nächsten Version.
 - **Update ohne Rechte für die App:** Der Knopf legt nur die leere Datei `update-requested` im Datenordner ab. `songbook-update.path` bemerkt sie und startet `songbook-update.sh` als root. Es übernimmt keine Angaben aus der App, sondern lädt immer das neueste Release. Das Ergebnis steht in `/var/lib/songbook-update`, wo die App nur lesen darf. Im Datenordner arbeitet das Skript mit den Rechten der App, damit untergeschobene Links nichts anrichten. Startet die neue Version nicht, kommen altes Programm und alte Datenbank zurück. `update` in der Konsole nutzt dasselbe Skript.

@@ -104,9 +104,9 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 - **Anfragen:** Mitglieder sehen ihre eigenen mit Status, der Admin alle offenen. Die Zahl offener Anfragen steht beim Admin am Tab „Konto“.
 - **Nutzer (nur Admin):** einladen, Passwort zurücksetzen, löschen.
 - **Einladung:** Name und Passwort wählen, danach direkt angemeldet.
-- **Konto:** eigene Anfragen (Mitglieder), Design hell/dunkel, Export, Abmelden und die Seite **Sicherheit** mit zweitem Faktor, Geräten und Passwort. Admins haben hier zusätzlich die Sektion **Admin** mit Anfragen, Nutzern und Update. Unten steht für alle die installierte Version.
+- **Konto:** eigene Anfragen (Mitglieder), Design hell/dunkel, Export, Abmelden und die Seite **Sicherheit** mit zweitem Faktor, Geräten und Passwort. Den eigenen Namen ändert jeder oben mit dem Stift; er ist Anmelde- und Anzeigename zugleich. Unter **Sicherheit** lässt sich das Konto mit Pocket ID verknüpfen. Admins haben hier zusätzlich die Sektion **Admin** mit Anfragen, Nutzern, Single Sign-on und Update. Unten steht für alle die installierte Version.
 - **Zurück:** Songs und Unterseiten haben oben eine feste Leiste mit Pfeil. Von einem Song geht es an dieselbe Stelle der Liste zurück, Suche und Filter bleiben erhalten.
-- **Login:** Name und Passwort, danach bei Bedarf der Code.
+- **Login:** Name und Passwort, danach bei Bedarf der Code. Ist Single Sign-on eingerichtet, gibt es zusätzlich den Knopf „Mit Pocket ID anmelden“.
 
 ## Reihenfolge der Umsetzung
 

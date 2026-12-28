@@ -16,6 +16,7 @@ type userJSON struct {
 	Role         auth.Role `json:"role"`
 	CreatedAt    time.Time `json:"createdAt"`
 	SecondFactor bool      `json:"secondFactor"`
+	Linked       bool      `json:"linked"`
 }
 
 type linkJSON struct {

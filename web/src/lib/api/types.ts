@@ -81,6 +81,8 @@ export interface User {
   role: 'admin' | 'member';
   /** Whether logging in needs a code as well. */
   secondFactor: boolean;
+  /** Whether the external login leads to this account. */
+  linked: boolean;
   createdAt: string;
 }
 

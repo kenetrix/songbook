@@ -15,6 +15,7 @@ export type Route =
   | { page: 'requests' }
   | { page: 'users' }
   | { page: 'update' }
+  | { page: 'sso' }
   | { page: 'invite'; token: string }
   | { page: 'song'; id: number }
   | { page: 'edit'; id: number };
@@ -28,6 +29,7 @@ export const paths = {
   requests: '#/requests',
   users: '#/users',
   update: '#/update',
+  sso: '#/sso',
   invite: (token: string) => `#/invite/${token}`,
   song: (id: number) => `#/song/${id}`,
   edit: (id: number) => `#/song/${id}/edit`,
@@ -46,6 +48,7 @@ export function parseRoute(hash: string): Route {
   if (hash === paths.requests) return { page: 'requests' };
   if (hash === paths.users) return { page: 'users' };
   if (hash === paths.update) return { page: 'update' };
+  if (hash === paths.sso) return { page: 'sso' };
   return { page: 'songs' };
 }
 

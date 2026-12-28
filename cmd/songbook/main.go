@@ -3,7 +3,6 @@ package main
 
 import (
 	"bufio"
-	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -24,6 +23,7 @@ import (
 	"songbook/internal/config"
 	"songbook/internal/httpapi"
 	"songbook/internal/song"
+	"songbook/internal/sso"
 	"songbook/internal/storage"
 	"songbook/internal/update"
 	"songbook/internal/validation"
@@ -34,8 +34,8 @@ const usage = `Usage: songbook [command]
 
   serve                 start the server (default)
   set-password [name]   set a password and log out the user's devices;
-                        the first account becomes admin (default name: admin)
-  disable-2fa [name]    turn off a user's second factor (default name: admin)
+                        the first account becomes admin (default: the admin)
+  disable-2fa [name]    turn off a user's second factor (default: the admin)
   backup <file>         write a copy of the database, also while the server runs
   version               print the version`
 
@@ -66,7 +66,6 @@ func run(ctx context.Context, args []string) error {
 		valid = len(args) <= 1
 	case "set-password", "disable-2fa":
 		valid = len(args) <= 2
-		argument = cmp.Or(argument, "admin")
 	case "backup":
 		valid = len(args) == 2 && argument != ""
 	}
@@ -92,6 +91,12 @@ func run(ctx context.Context, args []string) error {
 	defer db.Close()
 	authService := auth.NewService(storage.NewAuth(db))
 
+	if argument == "" {
+		if argument, err = authService.DefaultAdmin(ctx); err != nil {
+			return err
+		}
+	}
+
 	switch command {
 	case "set-password":
 		return setPassword(ctx, authService, argument)
@@ -104,10 +109,10 @@ func run(ctx context.Context, args []string) error {
 	case "backup":
 		return storage.Backup(ctx, db, argument)
 	}
-	return serve(ctx, cfg, authService, song.NewService(storage.NewSongs(db)))
+	return serve(ctx, cfg, authService, sso.NewService(storage.NewSSO(db)), song.NewService(storage.NewSongs(db)))
 }
 
-func serve(ctx context.Context, cfg config.Config, authService *auth.Service, songs *song.Service) error {
+func serve(ctx context.Context, cfg config.Config, authService *auth.Service, ssoService *sso.Service, songs *song.Service) error {
 	logger := slog.New(slog.NewTextHandler(os.Stdout, nil))
 
 	configured, err := authService.IsConfigured(ctx)
@@ -122,6 +127,7 @@ func serve(ctx context.Context, cfg config.Config, authService *auth.Service, so
 		Handler: httpapi.New(httpapi.Options{
 			Songs:          songs,
 			Auth:           authService,
+			SSO:            ssoService,
 			Updates:        update.NewService(version, cfg.DataDir, cfg.UpdateDir, update.LatestURL),
 			Logger:         logger,
 			Frontend:       web.Files(),

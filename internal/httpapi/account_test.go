@@ -40,3 +40,21 @@ func TestOwnAccount(t *testing.T) {
 	a.want(a.do("GET", "/api/session", ""), http.StatusOK)
 	other.want(other.do("GET", "/api/session", ""), http.StatusUnauthorized)
 }
+
+func TestChangeName(t *testing.T) {
+	a := newAPI(t)
+	a.login()
+	member := a.invite("Mia")
+	for body, want := range map[string]int{
+		`{"name":" boss "}`: http.StatusUnprocessableEntity, // names differ in more than case
+		`{"name":"  "}`:     http.StatusUnprocessableEntity,
+		`{"name":"` + strings.Repeat("x", 51) + `"}`: http.StatusUnprocessableEntity,
+		`{"name":"mia"}`: http.StatusOK, // the own name in another spelling
+	} {
+		member.want(member.do("PUT", "/api/account/name", body), want)
+	}
+	a.want(a.do("PUT", "/api/account/name", `{"name":" Ken "}`), http.StatusOK)
+	a.wantInList("/api/session", `"name":"Ken"`, true)
+	a.want(a.do("POST", "/api/session", validLogin), http.StatusUnauthorized)
+	a.want(a.do("POST", "/api/session", `{"name":"ken","password":"`+password+`"}`), http.StatusOK)
+}

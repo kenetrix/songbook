@@ -27,6 +27,15 @@ Am Ende stehen Adresse und Passwort da. Melde dich als `admin` an und ändere da
 
 **Als App aufs Handy:** Seite im Browser öffnen und im Menü „Zum Startbildschirm“ wählen.
 
+## Anmelden mit Pocket ID (freiwillig)
+
+1. In Songbook **Konto → Single Sign-on** öffnen und die Callback-URL kopieren.
+2. In Pocket ID einen OIDC-Client mit dieser Callback-URL anlegen.
+3. Adresse von Pocket ID, Client-ID und Client-Secret in Songbook eintragen und einschalten.
+4. Unter **Konto → Sicherheit** das eigene Konto verknüpfen.
+
+Das geht auch mit anderen Diensten, die OpenID Connect können. Die Anmeldung mit Passwort bleibt möglich.
+
 ## Hilfe
 
 **Aktualisieren:** in der App unter **Konto → Update**. Die Datenbank wird vorher gesichert.

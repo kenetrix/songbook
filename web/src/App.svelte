@@ -15,15 +15,16 @@
   import RequestsPage from './pages/RequestsPage.svelte';
   import SecurityPage from './pages/SecurityPage.svelte';
   import SongPage from './pages/SongPage.svelte';
+  import SsoPage from './pages/SsoPage.svelte';
   import UpdatePage from './pages/UpdatePage.svelte';
   import UsersPage from './pages/UsersPage.svelte';
 
-  const adminPages: Route['page'][] = ['users', 'update', 'edit'];
+  const adminPages: Route['page'][] = ['users', 'update', 'sso', 'edit'];
   /** Members end up in the library when they open a page for admins. */
   const route = $derived<Route>(
     adminPages.includes(router.route.page) && !session.isAdmin ? { page: 'songs' } : router.route,
   );
-  const showNav = $derived(['songs', 'instrument', 'account', 'security', 'requests', 'users', 'update'].includes(route.page));
+  const showNav = $derived(['songs', 'instrument', 'account', 'security', 'requests', 'users', 'update', 'sso'].includes(route.page));
 
   /** The tuners use exactly the height of the screen. */
   const fillsScreen = $derived(route.page === 'instrument' && route.instrument !== 'metronome');
@@ -63,6 +64,8 @@
       <UsersPage />
     {:else if route.page === 'update'}
       <UpdatePage />
+    {:else if route.page === 'sso'}
+      <SsoPage />
     {:else if route.page === 'song'}
       {#key route.id}<SongPage id={route.id} />{/key}
     {:else if route.page === 'edit'}

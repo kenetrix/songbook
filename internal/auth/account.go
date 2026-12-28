@@ -34,6 +34,18 @@ func (s *Service) EndOtherSessions(ctx context.Context, userID int64, token stri
 	return s.repo.DeleteOtherSessions(ctx, userID, hashToken(token))
 }
 
+// ChangeName changes the name the user logs in with and others see.
+func (s *Service) ChangeName(ctx context.Context, userID int64, name string) (User, error) {
+	name, err := cleanName(name)
+	if err != nil {
+		return User{}, err
+	}
+	if err := s.repo.SetName(ctx, userID, name); err != nil {
+		return User{}, err
+	}
+	return s.repo.User(ctx, userID)
+}
+
 // ChangePassword replaces the password and logs out all other devices.
 func (s *Service) ChangePassword(ctx context.Context, userID int64, token, current, password string) error {
 	if _, err := s.confirmPassword(ctx, userID, current); err != nil {

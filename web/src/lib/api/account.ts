@@ -1,4 +1,5 @@
 import { request } from './client';
+import type { User } from './types';
 
 // Counterpart of internal/httpapi/account.go.
 
@@ -18,6 +19,8 @@ export interface SecondFactorProposal {
   uri: string;
 }
 
+/** Changes the name used for logging in and shown to others. */
+export const changeName = (name: string) => request<User>('PUT', '/account/name', { name });
 export const changePassword = (current: string, password: string) =>
   request('PUT', '/account/password', { current, password });
 

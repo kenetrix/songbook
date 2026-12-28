@@ -19,6 +19,8 @@ const (
 	Taken Code = "taken"
 	// Stale means the input refers to something that no longer exists.
 	Stale Code = "stale"
+	// InvalidURL means the input is no address that can be used here.
+	InvalidURL Code = "invalid_url"
 	// UnsupportedFile means an upload has none of the accepted formats.
 	UnsupportedFile Code = "unsupported_file"
 )

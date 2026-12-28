@@ -3,6 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import MenuList, { type MenuItem } from '../components/MenuList.svelte';
   import OfflineStatus from '../components/OfflineStatus.svelte';
+  import ProfileName from '../components/ProfileName.svelte';
   import { getVersion } from '../lib/api/account';
   import { messageOf } from '../lib/api/client';
   import { t } from '../lib/i18n';
@@ -15,7 +16,6 @@
   let error = $state('');
   let version = $state('');
 
-  const name = $derived(session.user?.name ?? '');
   const personal = $derived<MenuItem[]>([
     ...(session.isAdmin ? [] : [{ path: paths.requests, label: t.requests.memberTitle, icon: 'inbox' as const }]),
     {
@@ -26,6 +26,7 @@
   const admin = $derived<MenuItem[]>([
     { path: paths.requests, label: t.requests.adminTitle, icon: 'inbox', badge: requests.pendingCount },
     { path: paths.users, label: t.users.title, icon: 'users' },
+    { path: paths.sso, label: t.sso.title, icon: 'key' },
     { path: paths.update, label: t.update.title, icon: 'update' },
   ]);
 
@@ -48,10 +49,7 @@
 
 <main class="page">
   <h1>{t.account.title}</h1>
-  <div class="profile">
-    <span class="avatar" aria-hidden="true">{[...name][0]?.toUpperCase()}</span>
-    <p><strong>{name}</strong><span class="muted">{session.user && t.users.roles[session.user.role]}</span></p>
-  </div>
+  <ProfileName />
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
   {#if !connection.offline}
@@ -86,14 +84,6 @@
 </main>
 
 <style>
-  .profile { display: flex; align-items: center; gap: 0.875rem; margin: 1rem 0 1.25rem; }
-  .profile p { display: grid; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
-  .profile strong { font-size: 1.125rem; }
-  .profile .muted { font-size: 0.875rem; }
-  .avatar {
-    flex: none; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%;
-    font-size: 1.25rem; font-weight: 700; background: var(--action); color: var(--on-action);
-  }
   section { margin-top: 1.5rem; }
   h2 { margin: 0 0 0.5rem 1rem; font-size: 0.875rem; font-weight: 600; color: var(--muted); }
   .theme { display: grid; gap: 0.5rem; padding: 0.875rem 1rem; }

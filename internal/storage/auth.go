@@ -23,8 +23,10 @@ func (r *Auth) HasUsers(ctx context.Context) (exists bool, err error) {
 	return exists, err
 }
 
-// userColumns are what scanUser reads first.
-const userColumns = `u.id, u.name, u.role, u.created_at, u.totp_secret IS NOT NULL`
+// userColumns are what scanUser reads first. Only links to the provider that is
+// currently set up count.
+const userColumns = `u.id, u.name, u.role, u.created_at, u.totp_secret IS NOT NULL,
+	COALESCE(u.sso_issuer = (SELECT issuer FROM sso_settings), 0)`
 
 func (r *Auth) UserByName(ctx context.Context, name string) (auth.User, auth.Secrets, error) {
 	var s auth.Secrets
@@ -72,6 +74,16 @@ func (r *Auth) CreateUser(ctx context.Context, u auth.User, passwordHash string)
 	})
 }
 
+func (r *Auth) SetName(ctx context.Context, userID int64, name string) error {
+	return inTx(ctx, r.db, func(tx *sql.Tx) error {
+		if err := checkNameFree(ctx, tx, name, userID); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, `UPDATE users SET name = ? WHERE id = ?`, name, userID)
+		return err
+	})
+}
+
 func (r *Auth) SetPasswordHash(ctx context.Context, userID int64, hash string, keep auth.TokenHash) error {
 	return inTx(ctx, r.db, func(tx *sql.Tx) error { return replacePassword(ctx, tx, userID, hash, keep) })
 }
@@ -92,6 +104,34 @@ func (r *Auth) UseCode(ctx context.Context, userID int64, step int64) (bool, err
 
 func (r *Auth) DeleteUser(ctx context.Context, id int64) error {
 	_, err := r.db.ExecContext(ctx, `DELETE FROM users WHERE id = ?`, id)
+	return err
+}
+
+func (r *Auth) UserByIdentity(ctx context.Context, i auth.Identity) (auth.User, error) {
+	return scanUser(r.db.QueryRowContext(ctx,
+		`SELECT `+userColumns+` FROM users u WHERE u.sso_issuer = ? AND u.sso_subject = ?`, i.Issuer, i.Subject))
+}
+
+func (r *Auth) CreateLinkedUser(ctx context.Context, u auth.User, passwordHash string, i auth.Identity) (auth.User, error) {
+	var id int64
+	err := inTx(ctx, r.db, func(tx *sql.Tx) (err error) {
+		if id, err = insertUser(ctx, tx, u, passwordHash); err != nil {
+			return err
+		}
+		return setIdentity(ctx, tx, id, i)
+	})
+	if err != nil {
+		return auth.User{}, err
+	}
+	return r.User(ctx, id)
+}
+
+func (r *Auth) SetIdentity(ctx context.Context, userID int64, i auth.Identity) error {
+	return inTx(ctx, r.db, func(tx *sql.Tx) error { return setIdentity(ctx, tx, userID, i) })
+}
+
+func (r *Auth) DeleteIdentity(ctx context.Context, userID int64) error {
+	_, err := r.db.ExecContext(ctx, `UPDATE users SET sso_issuer = NULL, sso_subject = NULL WHERE id = ?`, userID)
 	return err
 }
 
@@ -219,7 +259,7 @@ func (r *Auth) DeleteExpired(ctx context.Context, now time.Time) error {
 func scanUser(row interface{ Scan(...any) error }, extra ...any) (auth.User, error) {
 	var u auth.User
 	var created int64
-	err := row.Scan(append([]any{&u.ID, &u.Name, &u.Role, &created, &u.SecondFactor}, extra...)...)
+	err := row.Scan(append([]any{&u.ID, &u.Name, &u.Role, &created, &u.SecondFactor, &u.Linked}, extra...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return auth.User{}, auth.ErrUserNotFound
 	}
@@ -227,13 +267,21 @@ func scanUser(row interface{ Scan(...any) error }, extra ...any) (auth.User, err
 	return u, err
 }
 
-func insertUser(ctx context.Context, tx *sql.Tx, u auth.User, passwordHash string) (int64, error) {
+// checkNameFree allows the user with the ID to keep the name.
+func checkNameFree(ctx context.Context, tx *sql.Tx, name string, userID int64) error {
 	var taken bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE name = ?)`, u.Name).Scan(&taken); err != nil {
-		return 0, err
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE name = ? AND id <> ?)`, name, userID).Scan(&taken); err != nil {
+		return err
 	}
 	if taken {
-		return 0, validation.New("name", validation.Taken)
+		return validation.New("name", validation.Taken)
+	}
+	return nil
+}
+
+func insertUser(ctx context.Context, tx *sql.Tx, u auth.User, passwordHash string) (int64, error) {
+	if err := checkNameFree(ctx, tx, u.Name, 0); err != nil {
+		return 0, err
 	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO users (name, role, password_hash, created_at) VALUES (?, ?, ?, ?)`,
 		u.Name, u.Role, passwordHash, toMillis(u.CreatedAt))
@@ -241,6 +289,20 @@ func insertUser(ctx context.Context, tx *sql.Tx, u auth.User, passwordHash strin
 		return 0, err
 	}
 	return res.LastInsertId()
+}
+
+func setIdentity(ctx context.Context, tx *sql.Tx, userID int64, i auth.Identity) error {
+	var taken bool
+	if err := tx.QueryRowContext(ctx, `
+		SELECT EXISTS (SELECT 1 FROM users WHERE sso_issuer = ? AND sso_subject = ? AND id <> ?)`,
+		i.Issuer, i.Subject, userID).Scan(&taken); err != nil {
+		return err
+	}
+	if taken {
+		return auth.ErrIdentityTaken
+	}
+	_, err := tx.ExecContext(ctx, `UPDATE users SET sso_issuer = ?, sso_subject = ? WHERE id = ?`, i.Issuer, i.Subject, userID)
+	return err
 }
 
 func replacePassword(ctx context.Context, tx *sql.Tx, userID int64, hash string, keep auth.TokenHash) error {

@@ -78,6 +78,8 @@ type Repository interface {
 	// Users returns all users ordered by name.
 	Users(ctx context.Context) ([]User, error)
 	CreateUser(ctx context.Context, u User, passwordHash string) error
+	// SetName returns a validation error if another user has the name.
+	SetName(ctx context.Context, userID int64, name string) error
 	// SetPasswordHash replaces the hash and ends all sessions of the user except keep.
 	SetPasswordHash(ctx context.Context, userID int64, hash string, keep TokenHash) error
 	// SetSecondFactor stores the secret and the step of the code that confirmed
@@ -86,6 +88,13 @@ type Repository interface {
 	// UseCode reports whether the step is newer than all used before and remembers it.
 	UseCode(ctx context.Context, userID int64, step int64) (fresh bool, err error)
 	DeleteUser(ctx context.Context, id int64) error
+
+	// UserByIdentity returns ErrUserNotFound if no user is linked to the identity.
+	UserByIdentity(ctx context.Context, identity Identity) (User, error)
+	CreateLinkedUser(ctx context.Context, u User, passwordHash string, identity Identity) (User, error)
+	// SetIdentity returns ErrIdentityTaken if another user is linked to the identity.
+	SetIdentity(ctx context.Context, userID int64, identity Identity) error
+	DeleteIdentity(ctx context.Context, userID int64) error
 
 	CreateInvite(ctx context.Context, i Invite) error
 	// Invite returns ErrInviteInvalid if the invite does not exist.
@@ -157,6 +166,18 @@ func (s *Service) SetPassword(ctx context.Context, name, password string) (creat
 		return true, s.repo.CreateUser(ctx, User{Name: name, Role: Admin, CreatedAt: s.now()}, hash)
 	}
 	return false, s.repo.SetPasswordHash(ctx, user.ID, hash, TokenHash{})
+}
+
+// DefaultAdmin returns the name of the first admin, who may have changed it.
+func (s *Service) DefaultAdmin(ctx context.Context) (string, error) {
+	users, err := s.repo.Users(ctx)
+	first := User{Name: "admin"}
+	for _, u := range users {
+		if u.Role == Admin && (first.ID == 0 || u.ID < first.ID) {
+			first = u
+		}
+	}
+	return first.Name, err
 }
 
 // IsConfigured reports whether at least one account exists.

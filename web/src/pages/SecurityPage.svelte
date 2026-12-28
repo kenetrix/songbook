@@ -3,14 +3,30 @@
   import PageBar from '../components/PageBar.svelte';
   import PasswordForm from '../components/PasswordForm.svelte';
   import SecondFactorForm from '../components/SecondFactorForm.svelte';
+  import SsoLinkForm from '../components/SsoLinkForm.svelte';
+  import { messageOf, ApiError } from '../lib/api/client';
+  import { getSsoInfo, takeSsoError, type SsoInfo } from '../lib/api/sso';
   import { t } from '../lib/i18n';
   import { paths } from '../lib/state/router.svelte';
 
   let devices: DeviceList;
+  let sso = $state.raw<SsoInfo>();
+  let error = $state('');
+
+  const code = takeSsoError();
+  if (code) error = messageOf(new ApiError({ code }));
+  getSsoInfo().then((info) => (sso = info), (e) => (error ||= messageOf(e)));
 </script>
 
 <main class="page">
   <PageBar back={paths.account} backLabel={t.account.title} heading={t.security.title} />
+  {#if error}<p class="error" role="alert">{error}</p>{/if}
+  {#if sso?.enabled}
+    <section>
+      <h2>{t.sso.linkTitle(sso.name)}</h2>
+      <SsoLinkForm info={sso} />
+    </section>
+  {/if}
   <section>
     <h2>{t.security.factorTitle}</h2>
     <SecondFactorForm />

@@ -17,6 +17,7 @@ import (
 	"songbook/internal/auth"
 	"songbook/internal/httpapi"
 	"songbook/internal/song"
+	"songbook/internal/sso"
 	"songbook/internal/storage"
 	"songbook/internal/update"
 )
@@ -44,6 +45,7 @@ func newAPI(t *testing.T) *api {
 	return &api{t: t, handler: httpapi.New(httpapi.Options{
 		Songs:          songs,
 		Auth:           authService,
+		SSO:            sso.NewService(storage.NewSSO(db)),
 		Updates:        update.NewService("v1.0.0", t.TempDir(), "", "http://127.0.0.1:1"),
 		Logger:         slog.New(slog.DiscardHandler),
 		Frontend:       fstest.MapFS{"index.html": {Data: []byte("<title>Songbook</title>")}},
@@ -109,8 +111,8 @@ func (a *api) invite(name string) *api {
 var memberRoutes = []string{
 	"GET /api/session", "DELETE /api/session", "GET /api/songs", "GET /api/favorites", "GET /api/tags", "GET /api/version", "GET /api/songs/1", "PUT /api/songs/1/favorite",
 	"PUT /api/songs/1/arrangements/1/play-settings", "POST /api/files", "GET /api/files/1",
-	"PUT /api/account/password", "GET /api/account/sessions", "DELETE /api/account/sessions", "DELETE /api/account/sessions/ab",
-	"POST /api/account/second-factor/proposal", "PUT /api/account/second-factor", "DELETE /api/account/second-factor",
+	"PUT /api/account/name", "PUT /api/account/password", "GET /api/account/sessions", "DELETE /api/account/sessions", "DELETE /api/account/sessions/ab",
+	"POST /api/account/second-factor/proposal", "PUT /api/account/second-factor", "DELETE /api/account/second-factor", "POST /api/account/sso", "DELETE /api/account/sso",
 	"GET /api/requests", "POST /api/requests", "DELETE /api/requests/1", "GET /api/unknown",
 }
 
@@ -118,6 +120,7 @@ var adminRoutes = []string{
 	"GET /api/update", "GET /api/update/latest", "POST /api/update",
 	"POST /api/songs", "PUT /api/songs/1", "DELETE /api/songs/1", "PUT /api/requests/1/review",
 	"GET /api/users", "DELETE /api/users/1", "POST /api/users/1/reset-link", "DELETE /api/users/1/second-factor", "POST /api/invites",
+	"GET /api/sso/settings", "PUT /api/sso/settings", "DELETE /api/sso/settings",
 }
 
 func TestEverythingNeedsLogin(t *testing.T) {
@@ -336,7 +339,7 @@ func TestUpdateNeedsSystemService(t *testing.T) {
 	a := newAPI(t)
 	a.login()
 	a.wantInList("/api/update", `"current":"v1.0.0","supported":false`, true)
-	a.want(a.do("GET", "/api/update/latest", ""), http.StatusBadGateway)
+	a.want(a.do("GET", "/api/update/latest", ""), http.StatusFailedDependency)
 	a.want(a.do("POST", "/api/update", ""), http.StatusConflict)
 }
 

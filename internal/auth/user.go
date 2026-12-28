@@ -27,6 +27,8 @@ type User struct {
 	CreatedAt time.Time
 	// SecondFactor reports whether logging in needs a code as well.
 	SecondFactor bool
+	// Linked reports whether the user can log in through the external provider.
+	Linked bool
 }
 
 // Secrets are what a user proves their identity with.
