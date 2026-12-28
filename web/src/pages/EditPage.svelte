@@ -5,6 +5,7 @@
   import LyricsDialog from '../components/LyricsDialog.svelte';
   import TagField from '../components/TagField.svelte';
   import TrackDialog from '../components/TrackDialog.svelte';
+  import VersionPicker from '../components/VersionPicker.svelte';
   import { ApiError, messageOf } from '../lib/api/client';
   import { downloadFile, uploadFile } from '../lib/api/files';
   import { requestSong } from '../lib/api/requests';
@@ -49,8 +50,8 @@
   listTags().then((tags) => (knownTags = tags), () => {});
   let error = $state('');
   let busy = $state(false);
-  /** An imported file whose tracks are being chosen. */
-  let imported = $state.raw<{ file: File; data: Uint8Array; score: ScoreInfo }>();
+  /** A file whose tracks are being chosen. It is either new or already stored. */
+  let imported = $state.raw<{ file: File | number; data: Uint8Array; score: ScoreInfo }>();
   /** Set while lyrics are being added, with the file of the chords if there is one. */
   let addingLyrics = $state.raw<{ score?: ScoreInfo }>();
   let fileInput = $state<HTMLInputElement>();
@@ -239,14 +240,33 @@
     return lyrics.trim() ? lyricsSheet(bars, lyrics, melody) : chordSheet(bars, melody);
   }
 
-  /** Uploads the file and adds one arrangement per chosen track, optionally one with the chords first. */
+  /** Offers the tracks of a stored file that the song does not have yet. */
+  async function chooseMoreTracks() {
+    const { fileId } = form!.arrangements[selected]!;
+    busy = true;
+    error = '';
+    try {
+      const data = await downloadFile(fileId);
+      const score = await parseScore(data);
+      const used = form!.arrangements.filter((a) => a.fileId === fileId).map((a) => a.track);
+      const tracks = score.tracks.filter(({ index }) => !used.includes(index));
+      if (tracks.length) imported = { file: fileId, data, score: { ...score, tracks } };
+      else error = t.score.noMoreTracks;
+    } catch (e) {
+      error = messageOf(e);
+    } finally {
+      busy = false;
+    }
+  }
+
+  /** Uploads a new file and adds one arrangement per chosen track, optionally one with the chords first. */
   async function addTracks(tracks: TrackInfo[], options?: ChordOptions) {
     const { file, score } = imported!;
     imported = undefined;
     busy = true;
     error = '';
     try {
-      const fileId = tracks.length ? await uploadFile(file) : 0;
+      const fileId = typeof file === 'number' ? file : tracks.length ? await uploadFile(file) : 0;
       const added = tracks.map(({ name, instrument, capo, tuning, index }): Arrangement => ({
         ...newArrangement(), kind: 'score', name, instrument, capo, tuning: formatTuning(tuning), fileId, track: index, tempo: score.tempo,
       }));
@@ -309,15 +329,7 @@
       <section aria-labelledby="arrangements-title">
         <h2 id="arrangements-title">{t.editor.arrangements}</h2>
         <p class="muted">{t.editor.arrangementsHint}</p>
-        {#if form.arrangements.length > 1}
-          <div class="choices" role="group" aria-labelledby="arrangements-title">
-            {#each labels as label, i (i)}
-              <button type="button" class="button" aria-pressed={i === selected} onclick={() => (selected = i)}>
-                {label}
-              </button>
-            {/each}
-          </div>
-        {/if}
+        <VersionPicker arrangements={form.arrangements} bind:selected />
         <div class="add">
           <button type="button" class="button" onclick={addArrangement}><Icon name="plus" />{t.editor.addArrangement}</button>
           {#if id !== undefined}{@render importButtons()}{/if}
@@ -327,11 +339,11 @@
       {#key form.arrangements[selected]}
         <ArrangementFields
           bind:arrangement={form.arrangements[selected]!} named={form.arrangements.length > 1}
-          onaddlyrics={canAddLyrics ? startLyrics : undefined} onaddpages={() => choosePages(true)} {busy}
+          onaddlyrics={canAddLyrics ? startLyrics : undefined} onaddpages={() => choosePages(true)} onaddtracks={chooseMoreTracks} {busy}
         />
       {/key}
       {#if form.arrangements.length > 1}
-        <button type="button" class="button danger" onclick={removeArrangement}>{t.editor.removeArrangement}</button>
+        <button type="button" class="button danger" onclick={removeArrangement}>{t.editor.removeArrangement(labels[selected]!)}</button>
       {/if}
 
       <TagField bind:this={tagField} bind:tags={form.tags} known={knownTags} instruments={instrumentsOf(form.arrangements)} />
@@ -357,7 +369,7 @@
 
 {#if imported}
   <TrackDialog
-    data={imported.data} tracks={imported.score.tracks} detectedMelody={imported.score.melody} hasChords={chordSheet(imported.score.bars) !== ''}
+    data={imported.data} tracks={imported.score.tracks} detectedMelody={imported.score.melody} hasChords={typeof imported.file !== 'number' && chordSheet(imported.score.bars) !== ''}
     writtenLyrics={imported.score.lyrics}
     onchoose={addTracks} oncancel={() => (imported = undefined)}
   />
@@ -388,8 +400,6 @@
   section { display: grid; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
   h2 { font-size: 1rem; }
   section p { margin-top: -0.5rem; font-size: 0.875rem; }
-  .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-  .choices [aria-pressed='true'] { border-color: var(--mark); font-weight: 600; }
   .import { display: grid; gap: 0.5rem; padding: 0.875rem; border: 1px dashed var(--line); border-radius: var(--radius); }
   .import p { font-size: 0.875rem; text-align: center; }
   .add { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.5rem; }

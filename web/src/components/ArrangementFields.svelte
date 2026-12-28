@@ -14,10 +14,12 @@
     /** Set if lyrics can be added to the chords. */
     onaddlyrics?: () => void;
     onaddpages: () => void;
+    /** Lets the user take more tracks from the file of the arrangement. */
+    onaddtracks: () => void;
     busy: boolean;
   }
 
-  let { arrangement = $bindable(), named, onaddlyrics, onaddpages, busy }: Props = $props();
+  let { arrangement = $bindable(), named, onaddlyrics, onaddpages, onaddtracks, busy }: Props = $props();
   let preview = $state(false);
 
   // A file may contain a tuning without a name, which must stay available.
@@ -27,6 +29,9 @@
   /** Kinds that are entered as text. The others come from an import. */
   const textKinds = $derived<Kind[]>(arrangement.instrument === 'guitar' ? ['chords', 'tab'] : ['chords']);
   const fromFile = $derived(arrangement.kind === 'score' || arrangement.kind === 'pages');
+
+  /** One of the tracks that are shown together as a tab. */
+  const isTrack = $derived(arrangement.kind === 'score' && arrangement.instrument === 'guitar');
 
   /** Tabs are for guitar only. The text stays, it can be read as chords, too. */
   function dropTabForPiano() {
@@ -41,8 +46,8 @@
 <div class="grid">
   {#if named}
     <label>
-      {t.editor.arrangementName}
-      <input bind:value={arrangement.name} placeholder={t.editor.arrangementNamePlaceholder} maxlength="200" />
+      {isTrack ? t.score.trackName : t.editor.arrangementName}
+      <input bind:value={arrangement.name} placeholder={isTrack ? '' : t.editor.arrangementNamePlaceholder} maxlength="200" />
     </label>
   {/if}
   <label>
@@ -51,14 +56,16 @@
       {#each Object.entries(t.instruments) as [value, label] (value)}<option {value}>{label}</option>{/each}
     </select>
   </label>
-  {#if !fromFile && textKinds.length > 1}
-    <label>
-      {t.editor.kind}
+  <label>
+    {t.editor.kind}
+    {#if fromFile || textKinds.length === 1}
+      <input readonly value={isTrack ? t.kinds.tab : t.kinds[arrangement.kind]} />
+    {:else}
       <select bind:value={arrangement.kind}>
         {#each textKinds as kind (kind)}<option value={kind}>{t.kinds[kind]}</option>{/each}
       </select>
-    </label>
-  {/if}
+    {/if}
+  </label>
   <label>{t.editor.key} <input bind:value={arrangement.key} placeholder={t.editor.keyPlaceholder} maxlength="200" autocapitalize="off" /></label>
   <label>
     {t.editor.tempo}
@@ -90,6 +97,7 @@
   <PagesFields bind:pages={arrangement.pages} onadd={onaddpages} disabled={busy} />
 {:else if fromFile}
   <p class="muted">{t.score.source(arrangement.track + 1)}</p>
+  <button type="button" class="button more" disabled={busy} onclick={onaddtracks}><Icon name="plus" />{t.score.addMoreTracks}</button>
   <ArrangementView {arrangement} empty="" />
 {:else}
   {#if onaddlyrics}
@@ -113,7 +121,7 @@
 
 <style>
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; }
-  @media (min-width: 60rem) { .lyrics { justify-self: start; } }
+  @media (min-width: 60rem) { .lyrics, .more { justify-self: start; } }
   .switch { display: flex; gap: 0.5rem; }
   .switch .button { flex: 1; }
   .switch [aria-pressed='true'] { border-color: var(--mark); font-weight: 600; }
@@ -125,4 +133,5 @@
     .panes { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
     .panes:not(.preview) section, .panes.preview textarea { display: block; }
   }
+  input[readonly] { background: none; border-style: dashed; }
 </style>

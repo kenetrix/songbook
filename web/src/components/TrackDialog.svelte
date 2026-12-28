@@ -28,13 +28,13 @@
   let withChords = $state(untrack(() => hasChords));
   let lyrics = $state(untrack(() => writtenLyrics));
   let melody = $state(untrack(() => detectedMelody));
-  // Players rather want the accompaniment than the melody of the singer.
+  // Shown first, because players rather want the accompaniment than the melody of the singer.
   const recommended = untrack(() => recommendTrack(tracks, melody)?.index);
   /** Names like "Track 1" are replaced by what is played. */
   const usefulName = ({ name, style }: TrackInfo) => (style && isGenericName(name) ? t.score.styles[style].name : name);
-  let rows = $state(
-    untrack(() => tracks.map((track) => ({ ...track, name: usefulName(track), chosen: track.index === recommended }))),
-  );
+  // All guitars share one version, so taking them along does not get in the way.
+  const isChosen = ({ index, instrument }: TrackInfo) => index === recommended || (instrument === 'guitar' && index !== melody);
+  let rows = $state(untrack(() => tracks.map((track) => ({ ...track, name: usefulName(track), chosen: isChosen(track) }))));
   const allChosen = $derived(rows.every((row) => row.chosen));
   /** Index of the track of which some bars are shown. */
   let previewed = $state<number>();
@@ -49,7 +49,9 @@
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
-    if (count) onchoose($state.snapshot(chosen), withChords ? { lyrics, melody } : undefined);
+    // The recommended track is the one that opens.
+    const ordered = chosen.toSorted((a, b) => Number(b.index === recommended) - Number(a.index === recommended));
+    if (count) onchoose($state.snapshot(ordered), withChords ? { lyrics, melody } : undefined);
   }
 </script>
 
@@ -117,7 +119,7 @@
           {/if}
           {#if row.chosen}
             <div class="fields">
-              <label>{t.editor.arrangementName} <input bind:value={row.name} maxlength="200" /></label>
+              <label>{row.instrument === 'guitar' ? t.score.trackName : t.editor.arrangementName} <input bind:value={row.name} maxlength="200" /></label>
               <label>
                 {t.editor.instrument}
                 <select bind:value={row.instrument}>

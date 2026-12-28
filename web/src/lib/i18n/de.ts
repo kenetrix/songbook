@@ -5,7 +5,7 @@ import type { GuitarTuning } from '../music/tuning';
 /** German texts of the user interface. */
 
 const instruments: Record<Instrument, string> = { guitar: 'Gitarre', piano: 'Klavier' };
-const kinds: Record<Kind, string> = { chords: 'Akkorde', tab: 'Tabulatur', score: 'Noten', pages: 'Notenblatt' };
+const kinds: Record<Kind, string> = { chords: 'Akkorde', tab: 'Tab', score: 'Noten', pages: 'Notenblatt' };
 
 const fields: Record<string, string> = {
   title: 'Titel',
@@ -177,7 +177,9 @@ export const de = {
     edit: 'Bearbeiten',
     favorite: (title: string) => `${title} als Favorit`,
     arrangements: 'Version',
-    tabLabel: (instrument: string) => `${instrument} Tab`,
+    tab: 'Tab',
+    tabTrack: (name: string) => `Tab: ${name}`,
+    track: 'Spur',
     pagesLabel: (instrument: string) => `${instrument} Notenblatt`,
     key: (key: string) => `Tonart ${key}`,
     capo: (fret: number) => `Capo ${fret}`,
@@ -236,9 +238,12 @@ export const de = {
   score: {
     import: 'Datei importieren',
     importHint: 'Dateien: Guitar Pro, MusicXML, ChordPro oder Text. Oder gib den Song unten selbst ein.',
+    addMoreTracks: 'Weitere Spuren hinzufügen',
+    noMoreTracks: 'Alle Spuren der Datei sind schon dabei.',
+    trackName: 'Name der Spur',
     noTracks: 'Diese Datei enthält keine Spur mit Noten für Gitarre oder Klavier.',
     chooseTracks: 'Spuren auswählen',
-    chooseTracksHint: 'Jede ausgewählte Spur wird eine eigene Version. Versionen lassen sich später wieder entfernen.',
+    chooseTracksHint: 'Alle Gitarrenspuren kommen in die Version „Tab“. Dort wählst du beim Spielen die Spur aus.',
     chooseAll: 'Alle Spuren auswählen',
     chooseNone: 'Keine Spur auswählen',
     recommended: 'Empfohlen',
@@ -264,7 +269,7 @@ export const de = {
     trackNamed: (number: number, name: string) => (name ? `Spur ${number}: ${name}` : `Spur ${number}`),
     roles: { melody: 'Gesangsmelodie', guitar: 'Gitarren-Tab', piano: 'Klaviernoten' },
     trackFacts: (notes: number, first: number, last: number) => `${notes} Noten, Takt ${first} bis ${last}`,
-    addTracks: (count: number) => (count > 1 ? `${count} Versionen anlegen` : 'Version anlegen'),
+    addTracks: (count: number) => `${count} übernehmen`,
     source: (track: number) => `Spur ${track} der importierten Datei. Die Noten selbst lassen sich hier nicht bearbeiten.`,
     loading: 'Noten werden geladen …',
     failed: 'Die Noten lassen sich nicht darstellen.',
@@ -314,7 +319,7 @@ export const de = {
     insertLyrics: 'Einfügen',
     replacesChords: 'Du hast Akkorde ergänzt oder entfernt. Sie werden durch die aus der importierten Datei ersetzt.',
     addArrangement: 'Weitere Version',
-    removeArrangement: 'Version entfernen',
+    removeArrangement: (label: string) => `„${label}“ entfernen`,
     deleteSong: 'Song löschen',
     backToSongs: 'Zu den Songs',
     confirmDiscard: {

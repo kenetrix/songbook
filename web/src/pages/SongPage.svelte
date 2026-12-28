@@ -4,11 +4,11 @@
   import Icon from '../components/Icon.svelte';
   import PageBar from '../components/PageBar.svelte';
   import PlayBar from '../components/PlayBar.svelte';
+  import VersionPicker from '../components/VersionPicker.svelte';
   import { messageOf } from '../lib/api/client';
   import { reviewRequest } from '../lib/api/requests';
   import type { Instrument, Song } from '../lib/api/types';
   import { t } from '../lib/i18n';
-  import { arrangementLabels } from '../lib/labels';
   import { openSong } from '../lib/library';
   import { transposeKey } from '../lib/music/transpose';
   import { formatTuning, parseTuning, stringNames, tuningName } from '../lib/music/tuning';
@@ -138,13 +138,7 @@
     </div>
     {#if song.artist}<p class="muted">{song.artist}</p>{/if}
 
-    {#if song.arrangements.length > 1}
-      <div class="choices" role="group" aria-label={t.song.arrangements}>
-        {#each arrangementLabels(song.arrangements) as label, i (i)}
-          <button class="button" aria-pressed={i === selected} onclick={() => (selected = i)}>{label}</button>
-        {/each}
-      </div>
-    {/if}
+    <VersionPicker arrangements={song.arrangements} bind:selected />
 
     {#if facts}<p class="muted facts">{facts}</p>{/if}
     {#if tuning}
@@ -178,8 +172,6 @@
   .title > :global(button) { flex: none; margin-block: -0.5rem; }
   .review { display: grid; gap: 0.75rem; margin-bottom: 1.25rem; padding: 1rem; background: var(--raised); border: 1px solid var(--line); border-radius: var(--radius); }
   .review div { display: flex; gap: 0.5rem; }
-  .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
-  .choices [aria-pressed='true'] { border-color: var(--mark); font-weight: 600; }
   .facts { margin-top: 0.5rem; font-size: 0.875rem; }
   /* Whoever misses this plays wrong notes. */
   .tuning { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; padding: 0.375rem 0.75rem; border: 1px solid var(--mark); border-radius: 1.25rem; color: var(--mark); font-size: 0.9375rem; font-weight: 600; }
