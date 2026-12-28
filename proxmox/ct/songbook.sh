@@ -20,15 +20,6 @@ variables
 color
 catch_errors
 
-function songbook_is_healthy() {
-  local _
-  for _ in $(seq 60); do
-    if curl -fs -o /dev/null http://127.0.0.1:8080/healthz; then return 0; fi
-    sleep 0.5
-  done
-  return 1
-}
-
 function update_script() {
   header_info
   if [[ ! -x /opt/songbook/songbook ]]; then
@@ -36,64 +27,13 @@ function update_script() {
     exit
   fi
 
-  local app=/opt/songbook data=/var/lib/songbook unit=/etc/systemd/system/songbook.service
-  local releases=https://github.com/kenetrix/songbook/releases
-  local current latest tmp backup
-  current=$("$app/songbook" version)
-  latest=$(curl -fsSL -o /dev/null -w '%{url_effective}' "$releases/latest")
-  latest=${latest##*/}
-  if [[ ! $latest =~ ^v[0-9] ]]; then
-    msg_error "Could not determine the latest release"
+  # The same script as for the button in the app, but always the newest one
+  local updater
+  updater=$(curl -fsSL "${COMMUNITY_SCRIPTS_URL}/songbook-update.sh")
+  if ! bash -c "$updater"; then
+    msg_error "The update failed"
     exit 1
   fi
-  if [[ $latest == "$current" ]]; then
-    msg_ok "${APP} is already up to date (${current})"
-    exit
-  fi
-
-  msg_info "Downloading ${APP} ${latest}"
-  tmp=$(mktemp -d)
-  curl -fsSL "$releases/download/$latest/songbook-linux-amd64.tar.gz" -o "$tmp/songbook-linux-amd64.tar.gz"
-  curl -fsSL "$releases/download/$latest/SHA256SUMS" -o "$tmp/SHA256SUMS"
-  if ! (cd "$tmp" && sha256sum --check --quiet --strict SHA256SUMS); then
-    msg_error "The download is damaged"
-    exit 1
-  fi
-  tar -xzf "$tmp/songbook-linux-amd64.tar.gz" -C "$tmp" --no-same-owner
-  msg_ok "Downloaded ${APP} ${latest}"
-
-  msg_info "Backing up Database"
-  backup="$data/backups/songbook-$(date +%Y%m%d-%H%M%S).db"
-  install -d -m 700 -o songbook -g songbook "$data/backups"
-  songbook backup "$backup"
-  # The last five are enough
-  find "$data/backups" -maxdepth 1 -name 'songbook-*.db' | sort -r | tail -n +6 | xargs -r rm --
-  msg_ok "Backed up Database to ${backup}"
-
-  msg_info "Updating ${APP} to ${latest}"
-  systemctl stop songbook
-  cp "$app/songbook" "$tmp/songbook.old"
-  cp "$unit" "$tmp/songbook.service.old"
-  install -m 755 "$tmp/songbook" "$app/songbook"
-  install -m 755 "$tmp/songbook-command.sh" /usr/local/bin/songbook
-  install -m 644 "$tmp/songbook.service" "$unit"
-  systemctl daemon-reload
-  systemctl start songbook || true
-  if ! songbook_is_healthy; then
-    # The old program cannot read a database that the new one has migrated
-    systemctl stop songbook || true
-    install -m 755 "$tmp/songbook.old" "$app/songbook"
-    install -m 644 "$tmp/songbook.service.old" "$unit"
-    rm -f "$data/songbook.db-wal" "$data/songbook.db-shm"
-    install -m 600 -o songbook -g songbook "$backup" "$data/songbook.db"
-    systemctl daemon-reload
-    systemctl start songbook
-    rm -rf "$tmp"
-    msg_error "${latest} does not start. ${current} is running again with the data from before the update."
-    exit 1
-  fi
-  rm -rf "$tmp"
-  msg_ok "Updated ${APP} to ${latest}"
   msg_ok "Updated successfully!"
   exit
 }

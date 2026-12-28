@@ -11,6 +11,7 @@ import (
 
 	"songbook/internal/auth"
 	"songbook/internal/song"
+	"songbook/internal/update"
 	"songbook/internal/validation"
 )
 
@@ -19,6 +20,7 @@ const maxBodyBytes = 2 << 20
 var (
 	errRouteNotFound = errors.New("unknown route")
 	errBadRequest    = errors.New("malformed request")
+	errUpdateCheck   = errors.New("could not check for updates")
 )
 
 // errorBody is the uniform error format of the API. Clients translate Code,
@@ -91,6 +93,10 @@ func (s *server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 		status, body = http.StatusNotFound, errorBody{Code: "not_found", Message: "song not found"}
 	case errors.Is(err, song.ErrFileNotFound):
 		status, body = http.StatusNotFound, errorBody{Code: "file_not_found", Message: "file not found"}
+	case errors.Is(err, update.ErrUnsupported):
+		status, body = http.StatusConflict, errorBody{Code: "update_unsupported", Message: err.Error()}
+	case errors.Is(err, errUpdateCheck):
+		status, body = http.StatusBadGateway, errorBody{Code: "update_check_failed", Message: err.Error()}
 	case errors.Is(err, errRouteNotFound):
 		status, body = http.StatusNotFound, errorBody{Code: "not_found", Message: "unknown route"}
 	case errors.Is(err, errBadRequest):

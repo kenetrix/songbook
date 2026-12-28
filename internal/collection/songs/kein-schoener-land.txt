@@ -1,0 +1,27 @@
+title: Kein schöner Land
+artist: Anton Wilhelm von Zuccalmaglio
+key: D
+tempo: 84
+tags: Volkslied, Abendlied
+note: Gemeinfrei. Text und Melodie: Anton Wilhelm von Zuccalmaglio (1803–1869), 1840, nach älteren Volksweisen. Akkorde für diese Sammlung gesetzt.
+
+[Strophe 1]
+Kein [D]schöner Land in dieser Zeit
+Als hier das unsre [A]weit und [D]breit
+Wo [A]wir uns [D]finden
+Wohl [G]unter [D]Linden
+Zur [A]Abend[D]zeit
+
+[Strophe 2]
+Da [D]haben wir so manche Stund
+Gesessen wohl in [A]froher [D]Rund
+Und [A]taten [D]singen
+Die [G]Lieder [D]klingen
+Im [A]Eichen[D]grund
+
+[Strophe 3]
+Dass [D]wir uns hier in diesem Tal
+Noch treffen so viel [A]hundert[D]mal
+Gott [A]mag es [D]schenken
+Gott [G]mag es [D]lenken
+Er [A]hat die [D]Gnad

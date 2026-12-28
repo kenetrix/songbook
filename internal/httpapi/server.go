@@ -9,13 +9,17 @@ import (
 	"net/netip"
 
 	"songbook/internal/auth"
+	"songbook/internal/collection"
 	"songbook/internal/song"
+	"songbook/internal/update"
 )
 
 // Options contains everything the HTTP server needs.
 type Options struct {
 	Songs          *song.Service
 	Auth           *auth.Service
+	Collection     *collection.Service
+	Updates        *update.Service
 	Logger         *slog.Logger
 	Frontend       fs.FS
 	TrustedProxies []netip.Prefix
@@ -24,6 +28,8 @@ type Options struct {
 type server struct {
 	songs          *song.Service
 	auth           *auth.Service
+	collection     *collection.Service
+	updates        *update.Service
 	log            *slog.Logger
 	trustedProxies []netip.Prefix
 }
@@ -33,6 +39,8 @@ func New(o Options) http.Handler {
 	s := &server{
 		songs:          o.Songs,
 		auth:           o.Auth,
+		collection:     o.Collection,
+		updates:        o.Updates,
 		log:            o.Logger,
 		trustedProxies: o.TrustedProxies,
 	}
@@ -49,6 +57,9 @@ func New(o Options) http.Handler {
 	private.HandleFunc("PUT /api/account/second-factor", s.handle(s.enableSecondFactor))
 	private.HandleFunc("DELETE /api/account/second-factor", s.handle(s.disableSecondFactor))
 	private.HandleFunc("GET /api/songs", s.handle(s.listSongs))
+	private.HandleFunc("GET /api/version", s.handle(s.getVersion))
+	private.HandleFunc("GET /api/tags", s.handle(s.listTags))
+	private.HandleFunc("GET /api/favorites", s.handle(s.listFavorites))
 	private.HandleFunc("GET /api/songs/{id}", s.handle(s.getSong))
 	private.HandleFunc("PUT /api/songs/{id}/favorite", s.handle(s.setFavorite))
 	private.HandleFunc("PUT /api/songs/{id}/arrangements/{arrangement}/play-settings", s.handle(s.savePlaySettings))
@@ -62,6 +73,11 @@ func New(o Options) http.Handler {
 	private.HandleFunc("PUT /api/songs/{id}", s.adminOnly(s.updateSong))
 	private.HandleFunc("DELETE /api/songs/{id}", s.adminOnly(s.deleteSong))
 	private.HandleFunc("PUT /api/requests/{id}/review", s.adminOnly(s.reviewRequest))
+	private.HandleFunc("GET /api/collection", s.adminOnly(s.listCollection))
+	private.HandleFunc("POST /api/collection", s.adminOnly(s.addFromCollection))
+	private.HandleFunc("GET /api/update", s.adminOnly(s.getUpdate))
+	private.HandleFunc("GET /api/update/latest", s.adminOnly(s.getLatestVersion))
+	private.HandleFunc("POST /api/update", s.adminOnly(s.requestUpdate))
 	private.HandleFunc("GET /api/users", s.adminOnly(s.listUsers))
 	private.HandleFunc("DELETE /api/users/{id}", s.adminOnly(s.deleteUser))
 	private.HandleFunc("POST /api/users/{id}/reset-link", s.adminOnly(s.createResetLink))

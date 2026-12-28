@@ -3,6 +3,7 @@ package song
 import (
 	"cmp"
 	"fmt"
+	"slices"
 	"strings"
 
 	"songbook/internal/validation"
@@ -16,6 +17,8 @@ const (
 	maxCapo      = 12
 	maxTrack     = 255
 	maxPages     = 50
+	maxTags      = 20
+	maxTag       = 40
 )
 
 // normalize trims surrounding whitespace and unifies line endings.
@@ -23,6 +26,7 @@ func (s *Song) normalize() {
 	s.Title = strings.TrimSpace(s.Title)
 	s.Artist = strings.TrimSpace(s.Artist)
 	s.Note = strings.TrimSpace(s.Note)
+	s.Tags = normalizeTags(s.Tags)
 	for i := range s.Arrangements {
 		a := &s.Arrangements[i]
 		a.Name = strings.TrimSpace(a.Name)
@@ -44,6 +48,19 @@ func (s *Song) normalize() {
 	}
 }
 
+// normalizeTags drops empty tags and those that differ only in case or spacing.
+func normalizeTags(tags []string) []string {
+	result := []string{}
+	for _, tag := range tags {
+		tag = strings.Join(strings.Fields(tag), " ")
+		known := slices.ContainsFunc(result, func(other string) bool { return strings.EqualFold(other, tag) })
+		if tag != "" && !known {
+			result = append(result, tag)
+		}
+	}
+	return result
+}
+
 func (s *Song) validate() error {
 	if s.Title == "" {
 		return validation.New("title", validation.Required)
@@ -57,6 +74,14 @@ func (s *Song) validate() error {
 		validation.MaxLength("note", s.Note, maxNote),
 	); err != nil {
 		return err
+	}
+	if len(s.Tags) > maxTags {
+		return &validation.Error{Field: "tags", Code: validation.TooLong, Limit: maxTags}
+	}
+	for _, tag := range s.Tags {
+		if err := validation.MaxLength("tag", tag, maxTag); err != nil {
+			return err
+		}
 	}
 	for i := range s.Arrangements {
 		if err := s.Arrangements[i].validate(fmt.Sprintf("arrangements.%d.", i)); err != nil {

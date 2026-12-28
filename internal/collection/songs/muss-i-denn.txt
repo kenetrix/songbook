@@ -1,0 +1,16 @@
+title: Muss i denn
+artist: Friedrich Silcher
+key: G
+tempo: 104
+tags: Volkslied
+note: Gemeinfrei. Volkslied, bearbeitet von Friedrich Silcher (1789–1860), 1827. Akkorde für diese Sammlung gesetzt.
+
+[Strophe 1]
+Muss i [G]denn, muss i denn zum [D]Städtele hi[G]naus
+Städtele hi[D]naus, und du, mein Schatz, bleibst [G]hier
+Wenn i [G]komm, wenn i komm, wenn i [D]wiedrum [G]komm
+Wiedrum [D]komm, kehr i ein, mein Schatz, bei [G]dir
+Kann i [D]glei net allweil bei dir [G]sein
+Han i [C]doch mein [G]Freud an [D]dir
+Wenn i [G]komm, wenn i komm, wenn i [D]wiedrum [G]komm
+Wiedrum [D]komm, kehr i ein, mein Schatz, bei [G]dir

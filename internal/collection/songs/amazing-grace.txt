@@ -1,0 +1,24 @@
+title: Amazing Grace
+artist: John Newton
+key: G
+tempo: 80
+tags: Gospel, Englisch
+note: Gemeinfrei. Text: John Newton (1725–1807), 1779. Melodie: New Britain, USA, 1829. Akkorde für diese Sammlung gesetzt.
+
+[Verse 1]
+A[G]mazing grace, how [C]sweet the [G]sound
+That saved a wretch like [D]me
+I [G]once was lost, but [C]now am [G]found
+Was [Em]blind, but [D]now I [G]see
+
+[Verse 2]
+'Twas [G]grace that taught my [C]heart to [G]fear
+And grace my fears re[D]lieved
+How [G]precious did that [C]grace ap[G]pear
+The [Em]hour I [D]first be[G]lieved
+
+[Verse 3]
+Through [G]many dangers, [C]toils and [G]snares
+I have already [D]come
+'Tis [G]grace hath brought me [C]safe thus [G]far
+And [Em]grace will [D]lead me [G]home

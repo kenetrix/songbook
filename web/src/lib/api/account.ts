@@ -30,3 +30,6 @@ export const enableSecondFactor = (secret: string, password: string, code: strin
   request('PUT', '/account/second-factor', { secret, password, code });
 export const disableSecondFactor = (password: string, code: string) =>
   request('DELETE', '/account/second-factor', { password, code });
+
+/** The version of the app that is running on the server. */
+export const getVersion = () => request<{ version: string }>('GET', '/version');

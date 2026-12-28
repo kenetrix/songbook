@@ -22,11 +22,28 @@ export function setUnauthenticatedHandler(handler: () => void) {
   onUnauthenticated = handler;
 }
 
+let onConnection = (_reached: boolean) => {};
+
+/** Reports after every request whether the server could be reached. */
+export function setConnectionHandler(handler: (reached: boolean) => void) {
+  onConnection = handler;
+}
+
+let onChange = () => {};
+
+/** Sets what happens after something was changed on the server. */
+export function setChangeHandler(handler: () => void) {
+  onChange = handler;
+}
+
+/** A reverse proxy answers with these if the app behind it does not run. */
+const proxyErrors = [502, 503, 504];
+
 /**
  * The only gateway to the server. Throws an ApiError on every failure.
  * Forms are sent as they are, everything else as JSON.
  */
-export async function send(method: string, path: string, body?: unknown): Promise<Response> {
+export async function send(method: string, path: string, body?: unknown, timeout?: number): Promise<Response> {
   const isJSON = body !== undefined && !(body instanceof FormData);
   let response: Response;
   try {
@@ -34,20 +51,36 @@ export async function send(method: string, path: string, body?: unknown): Promis
       method,
       headers: isJSON ? { 'Content-Type': 'application/json' } : undefined,
       body: isJSON ? JSON.stringify(body) : (body as FormData | undefined),
+      signal: timeout ? AbortSignal.timeout(timeout) : undefined,
     });
   } catch {
-    throw new ApiError({ code: 'offline' });
+    throw unreachable();
   }
-  if (response.ok) return response;
+  if (proxyErrors.includes(response.status)) throw unreachable();
+  onConnection(true);
+  if (response.ok) {
+    if (method !== 'GET') onChange();
+    return response;
+  }
   const { error } = await response.json().catch(() => ({ error: undefined }));
   if (error?.code === 'unauthenticated') onUnauthenticated();
   throw new ApiError(error ?? { code: 'internal' });
 }
 
-/** Sends a request and reads the JSON answer. */
-export async function request<T = void>(method: string, path: string, body?: unknown): Promise<T> {
-  const response = await send(method, path, body);
-  return response.status === 204 ? (undefined as T) : ((await response.json()) as T);
+function unreachable(): ApiError {
+  onConnection(false);
+  return new ApiError({ code: 'offline' });
+}
+
+/** Sends a request and reads the JSON answer. The timeout in milliseconds covers both. */
+export async function request<T = void>(method: string, path: string, body?: unknown, timeout?: number): Promise<T> {
+  const response = await send(method, path, body, timeout);
+  if (response.status === 204) return undefined as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    throw unreachable(); // The connection broke off halfway.
+  }
 }
 
 /** Turns any error into a message for the user. */

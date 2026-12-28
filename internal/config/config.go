@@ -14,6 +14,9 @@ type Config struct {
 	Addr string
 	// DataDir holds all mutable data (database, later uploads).
 	DataDir string
+	// UpdateDir is where the system service for updates reports its results.
+	// Empty if there is no such service.
+	UpdateDir string
 	// TrustedProxies may state the client address and HTTPS in X-Forwarded headers.
 	// Without any, these headers are ignored.
 	TrustedProxies []netip.Prefix
@@ -24,6 +27,8 @@ func FromEnv() (Config, error) {
 	cfg := Config{
 		Addr:    envOr("SONGBOOK_ADDR", "127.0.0.1:8080"),
 		DataDir: envOr("SONGBOOK_DATA_DIR", "data"),
+
+		UpdateDir: os.Getenv("SONGBOOK_UPDATE_DIR"),
 	}
 
 	proxies, err := parsePrefixes(os.Getenv("SONGBOOK_TRUSTED_PROXIES"))

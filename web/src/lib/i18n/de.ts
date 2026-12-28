@@ -16,6 +16,8 @@ const fields: Record<string, string> = {
   tempo: 'Tempo',
   capo: 'Capo',
   password: 'Passwort',
+  tag: 'Tag',
+  tags: 'Tags',
 };
 
 /** Label for a field path like "arrangements.0.tempo". */
@@ -26,7 +28,7 @@ const errors: Record<string, (e: ErrorDetails) => string> = {
   required: (e) => `${fieldLabel(e.field)}: Bitte ausfüllen.`,
   too_short: (e) => `${fieldLabel(e.field)}: Mindestens ${e.limit} Zeichen sind nötig.`,
   taken: () => 'Dieser Name ist schon vergeben.',
-  too_long: (e) => `${fieldLabel(e.field)}: Höchstens ${e.limit} Zeichen sind erlaubt.`,
+  too_long: (e) => e.field === 'tags' ? `Höchstens ${e.limit} Tags sind erlaubt.` : `${fieldLabel(e.field)}: Höchstens ${e.limit} Zeichen sind erlaubt.`,
   out_of_range: (e) => `${fieldLabel(e.field)}: Erlaubt sind Werte von 0 bis ${e.limit}.`,
   unknown_value: () => 'Diese Auswahl gibt es nicht. Bitte lade die Seite neu.',
   stale: () => 'Eine Version oder Datei gibt es nicht mehr. Bitte lade den Song neu.',
@@ -45,11 +47,14 @@ const errors: Record<string, (e: ErrorDetails) => string> = {
   one_file_only: () => 'Bitte wähle nur eine Datei. Mehrere auf einmal gehen nur bei Fotos und PDFs.',
   file_not_found: () => 'Die Datei zu dieser Version gibt es nicht mehr.',
   invite_invalid: () => 'Dieser Link ist abgelaufen oder wurde schon benutzt. Bitte um einen neuen.',
+  update_unsupported: () => 'Dieser Server kann sich nicht selbst aktualisieren.',
+  update_check_failed: () => 'Die Suche nach Updates hat nicht geklappt. Bitte versuche es später noch einmal.',
   user_not_found: () => 'Dieses Konto gibt es nicht mehr.',
   unauthenticated: () => 'Bitte melde dich an.',
   not_configured: () =>
     'Es ist noch kein Konto eingerichtet. Führe auf dem Server „songbook set-password“ aus.',
   not_found: () => 'Diesen Song gibt es nicht.',
+  not_on_device: () => 'Ohne Verbindung sind nur deine Favoriten da. Dieser Song gehört nicht dazu.',
   offline: () => 'Der Server ist nicht erreichbar. Prüfe deine Verbindung.',
 };
 
@@ -62,6 +67,7 @@ export const de = {
   retry: 'Erneut versuchen',
   cancel: 'Abbrechen',
   close: 'Schließen',
+  backTo: (page: string) => `Zurück zu ${page}`,
 
   nav: { label: 'Hauptnavigation', songs: 'Songs', instrument: 'Instrument' },
 
@@ -72,11 +78,27 @@ export const de = {
     search: 'Songs durchsuchen',
     searchPlaceholder: 'Titel oder Künstler',
     filter: 'Filter',
+    tags: 'Tags',
     favorites: 'Favoriten',
     noMatches: 'Kein Song passt zu Suche und Filter.',
     noFavorites: 'Noch keine Favoriten. Tippe bei einem Song auf das Herz.',
     noSongs: 'Noch keine Songs. Lege mit dem Plus oben den ersten an.',
     noSongsForMember: 'Noch keine Songs. Mit dem Plus oben kannst du den ersten vorschlagen.',
+  },
+
+  offline: {
+    banner: 'Keine Verbindung: nur deine Favoriten',
+    status: {
+      unsupported: () => 'Favoriten lassen sich nur speichern, wenn du die App über https:// öffnest.',
+      saving: () => 'Deine Favoriten werden auf diesem Gerät gespeichert …',
+      saved: (count: number) =>
+        count === 0 ? 'Songs mit Herz sind auf diesem Gerät auch ohne Verbindung da.'
+        : count === 1 ? '1 Favorit ist auf diesem Gerät gespeichert.'
+        : `${count} Favoriten sind auf diesem Gerät gespeichert.`,
+      incomplete: () => 'Noch sind nicht alle Favoriten gespeichert. Die App versucht es später erneut.',
+    },
+    installHint: 'Als App: Wähle im Menü deines Browsers „Zum Startbildschirm“ oder „Installieren“. Beim Abmelden werden gespeicherte Songs gelöscht.',
+    nothingSaved: 'Auf diesem Gerät sind keine Favoriten gespeichert.',
   },
 
   instrumentMenu: {
@@ -138,7 +160,6 @@ export const de = {
   },
 
   song: {
-    back: '‹ Songs',
     edit: 'Bearbeiten',
     favorite: (title: string) => `${title} als Favorit`,
     arrangements: 'Version',
@@ -251,6 +272,11 @@ export const de = {
     title: 'Titel',
     artist: 'Künstler',
     note: 'Notiz',
+    tags: 'Tags',
+    tagsPlaceholder: 'z. B. Lagerfeuer',
+    knownTags: 'Vorhandene Tags',
+    addTag: (tag: string) => `Tag ${tag} hinzufügen`,
+    removeTag: (tag: string) => `Tag ${tag} entfernen`,
     arrangements: 'Versionen',
     arrangementsHint: 'Ein Song kann mehrere Versionen haben, z. B. für Gitarre, für Klavier oder eine leichtere zum Üben.',
     addLyrics: 'Songtext einfügen',
@@ -299,7 +325,6 @@ export const de = {
   requests: {
     adminTitle: 'Anfragen',
     memberTitle: 'Meine Anfragen',
-    back: '‹ Anfragen',
     create: 'Song vorschlagen',
     submit: 'Einreichen',
     explanation: 'Der Song erscheint für alle, sobald ein Admin ihn freigibt.',
@@ -317,6 +342,41 @@ export const de = {
     }),
     noneForAdmin: 'Keine offenen Anfragen.',
     noneForMember: 'Noch keine Anfragen. Schlage einen Song vor, der in der Sammlung fehlt.',
+  },
+
+  collection: {
+    title: 'Freie Sammlung',
+    explanation: 'Gemeinfreie Lieder und leichte Klavierstücke. Was du übernimmst, sehen alle, und du kannst es wie jeden Song bearbeiten.',
+    chooseAll: 'Alle auswählen',
+    chooseNone: 'Auswahl aufheben',
+    alreadyAdded: 'Schon übernommen',
+    add: (count: number) => (count === 0 ? 'Songs übernehmen' : count === 1 ? '1 Song übernehmen' : `${count} Songs übernehmen`),
+    added: (count: number) => (count === 1 ? '1 Song ist jetzt in deiner Sammlung.' : `${count} Songs sind jetzt in deiner Sammlung.`),
+  },
+
+  update: {
+    title: 'Update',
+    installed: (version: string) => `Installiert: ${version}`,
+    available: (version: string) => `${version} ist verfügbar.`,
+    upToDate: (version: string) => `Du hast die neueste Version. Zuletzt veröffentlicht: ${version}.`,
+    checking: 'Suche nach Updates …',
+    check: 'Erneut suchen',
+    install: 'Jetzt aktualisieren',
+    confirm: (version: string) => ({
+      title: `Auf ${version} aktualisieren?`,
+      text: 'Die Datenbank wird vorher gesichert. Songbook ist danach kurz für alle nicht erreichbar.',
+      confirm: 'Aktualisieren',
+    }),
+    running: 'Das Update läuft …',
+    runningHint: 'Das dauert meist unter einer Minute. Die Seite lädt danach von selbst neu.',
+    unsupported: 'Dieser Server kann sich nicht selbst aktualisieren. Gib stattdessen in der Konsole des Containers „update“ ein.',
+    failed: (version: string) => (version && version !== '-' ? `Das Update auf ${version} hat nicht geklappt.` : 'Das Update hat nicht geklappt.'),
+    reasons: {
+      download: 'Der Download ist fehlgeschlagen. Es wurde nichts verändert.',
+      damaged: 'Die heruntergeladene Datei war beschädigt. Es wurde nichts verändert.',
+      start: 'Die neue Version ist nicht gestartet. Die alte läuft wieder, mit den Daten von vor dem Update.',
+      internal: 'Es wurde unterbrochen. Mehr steht im Container unter „journalctl -u songbook-update“.',
+    },
   },
 
   users: {
@@ -388,11 +448,10 @@ export const de = {
   account: {
     title: 'Konto',
     adminSection: 'Admin',
+    deviceSection: 'Dieses Gerät',
     theme: 'Design',
     themes: { system: 'Automatisch', light: 'Hell', dark: 'Dunkel' },
-    themeHint: '„Automatisch“ folgt der Einstellung deines Geräts. Die Auswahl gilt nur auf diesem Gerät.',
-    back: '‹ Konto',
-    loggedInAs: (name: string) => `Angemeldet als ${name}`,
     logout: 'Dieses Gerät abmelden',
+    version: (version: string) => `Songbook ${version === 'dev' ? '(Entwicklungsversion)' : version}`,
   },
 };

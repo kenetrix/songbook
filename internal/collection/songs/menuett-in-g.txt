@@ -1,0 +1,7 @@
+title: Menuett in G
+artist: Christian Petzold
+key: G
+tempo: 112
+tags: Klassik
+note: Gemeinfrei. Christian Petzold (1677–1733), aus dem Notenbüchlein für Anna Magdalena Bach, 1725. Erster Teil, linke Hand vereinfacht.
+score: menuett-in-g.musicxml

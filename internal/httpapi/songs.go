@@ -39,6 +39,7 @@ type songInputJSON struct {
 	Title        string            `json:"title"`
 	Artist       string            `json:"artist"`
 	Note         string            `json:"note"`
+	Tags         []string          `json:"tags"`
 	Arrangements []arrangementJSON `json:"arrangements"`
 }
 
@@ -55,7 +56,7 @@ type songJSON struct {
 }
 
 func (in songInputJSON) toSong(id int64) song.Song {
-	out := song.Song{ID: id, Title: in.Title, Artist: in.Artist, Note: in.Note}
+	out := song.Song{ID: id, Title: in.Title, Artist: in.Artist, Note: in.Note, Tags: in.Tags}
 	for _, a := range in.Arrangements {
 		out.Arrangements = append(out.Arrangements, song.Arrangement(a))
 	}
@@ -65,7 +66,7 @@ func (in songInputJSON) toSong(id int64) song.Song {
 func fromSong(s song.Song) songJSON {
 	out := songJSON{
 		ID:            s.ID,
-		songInputJSON: songInputJSON{Title: s.Title, Artist: s.Artist, Note: s.Note, Arrangements: []arrangementJSON{}},
+		songInputJSON: songInputJSON{Title: s.Title, Artist: s.Artist, Note: s.Note, Tags: s.Tags, Arrangements: []arrangementJSON{}},
 		Favorite:      s.Favorite,
 		Status:        s.Status,
 		ReviewNote:    s.ReviewNote,
@@ -87,6 +88,7 @@ func (s *server) listSongs(w http.ResponseWriter, r *http.Request) error {
 	songs, err := s.songs.List(r.Context(), viewer(r), song.Filter{
 		Query:        q.Get("q"),
 		Instrument:   song.Instrument(q.Get("instrument")),
+		Tag:          q.Get("tag"),
 		FavoriteOnly: q.Get("favorite") == "true",
 	})
 	if err != nil {
@@ -95,6 +97,28 @@ func (s *server) listSongs(w http.ResponseWriter, r *http.Request) error {
 	out := make([]summaryJSON, 0, len(songs))
 	for _, item := range songs {
 		out = append(out, summaryJSON(item))
+	}
+	return s.writeJSON(w, http.StatusOK, out)
+}
+
+func (s *server) listTags(w http.ResponseWriter, r *http.Request) error {
+	tags, err := s.songs.Tags(r.Context())
+	if err != nil {
+		return err
+	}
+	return s.writeJSON(w, http.StatusOK, tags)
+}
+
+// listFavorites returns complete songs, so that a device can keep them for use
+// without a connection.
+func (s *server) listFavorites(w http.ResponseWriter, r *http.Request) error {
+	favorites, err := s.songs.Favorites(r.Context(), viewer(r))
+	if err != nil {
+		return err
+	}
+	out := make([]songJSON, 0, len(favorites))
+	for _, item := range favorites {
+		out = append(out, fromSong(item))
 	}
 	return s.writeJSON(w, http.StatusOK, out)
 }

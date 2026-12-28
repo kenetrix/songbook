@@ -1,5 +1,6 @@
 <script lang="ts">
   import DeviceList from '../components/DeviceList.svelte';
+  import PageBar from '../components/PageBar.svelte';
   import PasswordForm from '../components/PasswordForm.svelte';
   import SecondFactorForm from '../components/SecondFactorForm.svelte';
   import { t } from '../lib/i18n';
@@ -9,8 +10,7 @@
 </script>
 
 <main class="page">
-  <p class="back"><a class="button bare" href={paths.account}>{t.account.back}</a></p>
-  <h1>{t.security.title}</h1>
+  <PageBar back={paths.account} backLabel={t.account.title} heading={t.security.title} />
   <section>
     <h2>{t.security.factorTitle}</h2>
     <SecondFactorForm />
@@ -26,7 +26,6 @@
 </main>
 
 <style>
-  .back { margin: -0.5rem -0.5rem 0.5rem; }
   section { margin-top: 2rem; max-width: 30rem; }
   h2 { font-size: 1.125rem; margin-bottom: 0.75rem; }
 </style>

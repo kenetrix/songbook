@@ -50,7 +50,8 @@ Eine Web-App für dich und eingeladene Personen, die Gitarren-Tabs, Akkorde und 
 
 ### Offline
 - Auf dem Startbildschirm installierbar.
-- Favoriten sind ohne Verbindung lesbar. Bearbeiten geht in Version 1 nur mit Verbindung.
+- Gespeichert werden nur die Favoriten, mit allen Versionen und Notenblättern. Beides braucht HTTPS.
+- Favoriten sind ohne Verbindung lesbar, Stimmgerät und Metronom funktionieren weiter. Bearbeiten geht in Version 1 nur mit Verbindung.
 
 ## Was je Format möglich ist
 
@@ -67,6 +68,7 @@ Eine Web-App für dich und eingeladene Personen, die Gitarren-Tabs, Akkorde und 
 - Ein Befehl in der Proxmox-Shell legt einen unprivilegierten Debian-LXC an und installiert die App.
 - Dasselbe Skript kann die App aktualisieren. Datenbank und Uploads bleiben erhalten, vorher wird gesichert.
 - Das Repository ist öffentlich, damit die Installation ohne GitHub-Token auskommt. Es enthält nur Code und Doku, keine Songs und keine Zugangsdaten.
+- Admins können auch in der App unter „Konto“ → „Update“ aktualisieren. Die App selbst bekommt dafür keine zusätzlichen Rechte.
 - Das Skript nutzt das Framework der Community Scripts. Menüs, Container und der Befehl `update` kommen von dort, nur die Installation der App liegt in diesem Repository.
 - Der Container liefert die App im Heimnetz per HTTP auf einem festen Port aus. NPM leitet die Domain dorthin weiter und übernimmt HTTPS. Das Skript fragt nicht nach NPM und ändert dort nichts.
 - Die App muss hinter dem Proxy korrekt arbeiten: Ist der Proxy eingetragen, sichert sie die Cookies für HTTPS. Für PDF- und Foto-Uploads muss das Größenlimit in App und NPM zusammenpassen.
@@ -117,7 +119,7 @@ Eine Web-App für dich und eingeladene Personen, die Gitarren-Tabs, Akkorde und 
 
 1. Die Oberfläche ist nur auf Deutsch.
 2. Akkorde werden international geschrieben (B und Bb statt H und B).
-3. Die gemeinfreie Sammlung startet klein, mit etwa 20 Stücken. Quelle und Lizenz werden pro Stück geprüft und gespeichert. Auch bei alten Werken kann die konkrete Notenausgabe geschützt sein.
+3. Die gemeinfreie Sammlung startet klein, mit 23 Stücken. Akkorde und Klaviersätze sind eigens dafür geschrieben. Quelle und Lizenz werden pro Stück geprüft und gespeichert. Auch bei alten Werken kann die konkrete Notenausgabe geschützt sein.
 
 ## Nicht in Version 1
 

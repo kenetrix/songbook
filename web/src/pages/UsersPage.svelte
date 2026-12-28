@@ -1,5 +1,6 @@
 <script lang="ts">
   import OneTimeLink from '../components/OneTimeLink.svelte';
+  import PageBar from '../components/PageBar.svelte';
   import { messageOf } from '../lib/api/client';
   import type { InviteLink, User } from '../lib/api/types';
   import { createInvite, createResetLink, deleteUser, listUsers, removeSecondFactor } from '../lib/api/users';
@@ -54,11 +55,9 @@
 </script>
 
 <main class="page">
-  <p class="back"><a class="button bare" href={paths.account}>{t.account.back}</a></p>
-  <header>
-    <h1>{t.users.title}</h1>
+  <PageBar back={paths.account} backLabel={t.account.title} heading={t.users.title}>
     <button class="button primary" onclick={invite}>{t.users.invite}</button>
-  </header>
+  </PageBar>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
   {#if link}{#key link}<OneTimeLink link={link.value} hint={link.hint} />{/key}{/if}
 
@@ -84,8 +83,6 @@
 </main>
 
 <style>
-  .back { margin: -0.5rem -0.5rem 0.5rem; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
   ul { list-style: none; margin: 0.5rem 0 0; padding: 0; }
   li { display: flex; flex-wrap: wrap; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
   li div { flex: 1 1 10rem; display: grid; overflow-wrap: anywhere; }

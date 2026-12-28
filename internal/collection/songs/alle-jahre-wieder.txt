@@ -1,0 +1,24 @@
+title: Alle Jahre wieder
+artist: Friedrich Silcher
+key: D
+tempo: 92
+tags: Weihnachten
+note: Gemeinfrei. Text: Wilhelm Hey (1789–1854), 1837. Melodie: Friedrich Silcher (1789–1860) zugeschrieben. Akkorde für diese Sammlung gesetzt.
+
+[Strophe 1]
+[D]Alle [A]Jahre [D]wieder
+[G]Kommt das [D]Christus[A]kind
+[A7]Auf die [D]Erde [G]nieder
+[D]Wo wir [A]Menschen [D]sind
+
+[Strophe 2]
+[D]Kehrt mit [A]seinem [D]Segen
+[G]Ein in [D]jedes [A]Haus
+[A7]Geht auf [D]allen [G]Wegen
+[D]Mit uns [A]ein und [D]aus
+
+[Strophe 3]
+[D]Ist auch [A]mir zur [D]Seite
+[G]Still und [D]uner[A]kannt
+[A7]Dass es [D]treu mich [G]leite
+[D]An der [A]lieben [D]Hand

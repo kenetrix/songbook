@@ -24,10 +24,8 @@ curl -fsSL "$RELEASES/SHA256SUMS" -o "$TMP/SHA256SUMS"
 tar -xzf "$TMP/songbook-linux-amd64.tar.gz" -C "$TMP" --no-same-owner
 useradd --system --home-dir /var/lib/songbook --shell /usr/sbin/nologin songbook
 install -d -m 700 -o songbook -g songbook /var/lib/songbook
-install -d -m 755 /opt/songbook /etc/songbook
-install -m 755 "$TMP/songbook" /opt/songbook/songbook
-install -m 755 "$TMP/songbook-command.sh" /usr/local/bin/songbook
-install -m 644 "$TMP/songbook.service" /etc/systemd/system/songbook.service
+install -d -m 755 /etc/songbook
+$STD bash "$TMP/songbook-update.sh" --install-files "$TMP"
 rm -rf "$TMP"
 cat <<'EOF' >/etc/songbook/songbook.env
 SONGBOOK_ADDR=0.0.0.0:8080
@@ -46,7 +44,6 @@ $STD songbook set-password admin <<<"$ADMIN_PASSWORD"
 msg_ok "Created Admin Account"
 
 msg_info "Starting Service"
-systemctl daemon-reload
 systemctl enable -q --now songbook
 msg_ok "Started Service"
 

@@ -18,7 +18,9 @@ Ein Go-Programm liefert API und Oberfläche aus und speichert in SQLite. Zur Lau
 | `internal/song` | Fachlogik für Songs und Anfragen | `validation` |
 | `internal/auth` | Nutzer, Rollen, Einladungen, Sitzungen, Sperre nach Fehlversuchen | `validation` |
 | `internal/storage` | SQLite: Migrationen und SQL | `song`, `auth`, `validation` |
-| `internal/httpapi` | Routen, JSON, Cookies, Rechte, Fehlerantworten | `song`, `auth`, `validation` |
+| `internal/httpapi` | Routen, JSON, Cookies, Rechte, Fehlerantworten | `song`, `auth`, `collection`, `update`, `validation` |
+| `internal/collection` | freie Sammlung: eingebettete Stücke, Übernahme in die Songs | `song`, `validation` |
+| `internal/update` | sucht nach neuen Versionen und fordert Updates an | nichts Eigenes |
 | `internal/config` | Umgebungsvariablen | nichts Eigenes |
 | `web` | Quellcode der Oberfläche, wird eingebettet | nichts Eigenes |
 
@@ -38,6 +40,7 @@ Die Fachlogik legt fest, was sie von einem Speicher braucht (`Repository`), und 
 | `lib/api` | einziger Zugang zum Server |
 | `lib/i18n` | alle sichtbaren Texte |
 | `lib/music` | Akkorde und Songtext lesen; reines TypeScript mit Tests, ohne Svelte |
+| `lib/offline` | Kopie der Favoriten auf dem Gerät |
 | `lib/state` | Sitzung, Navigation, Anfragen, Filter der Liste |
 | `components` | wiederverwendbare Bausteine |
 | `pages` | je Bildschirm eine Datei |
@@ -51,6 +54,8 @@ Songtext wird so gespeichert, wie er eingegeben wurde. `parseSheet` macht daraus
 **Stimmgerät und Metronom:** Die Berechnung steht ohne Browser-Audio und mit Tests in `lib/music/pitch.ts` (YIN-Verfahren) und `lib/music/tempo.ts`. Mikrofon und Klick steuern `lib/state/tuner.svelte.ts` und `metronome.svelte.ts`. Klicks werden auf der Uhr der Audioausgabe vorausgeplant, weil Timer zu ungenau sind. Das Mikrofon erlauben Browser nur über HTTPS oder auf localhost.
 
 **Keine Browser-Popups:** Rückfragen laufen über `dialog.confirm(…)` aus `lib/state/dialog.svelte.ts`, nie über `confirm` oder `alert`. Formulare tragen `novalidate`, Fehler erscheinen in der Seite. Ungespeicherte Eingaben übersteht der Editor beim Neuladen als Entwurf im Browser-Tab.
+
+**Offline:** Drei Teile greifen ineinander. `service-worker.js` hält die Dateien der App bereit und liefert gespeicherte Notendateien aus; die Dateiliste ergänzt der Build (`vite.config.ts`). `lib/state/offline.svelte.ts` holt die kompletten Favoriten mit einem Abruf (`GET /api/favorites`) und speichert sie samt Dateien: beim Start, nach jeder Änderung und spätestens nach zehn Minuten Pause. `lib/library.ts` entscheidet, ob Songs vom Server oder vom Gerät kommen; Seiten lesen Songs deshalb nur darüber. `connection.offline` gilt auch, wenn der Proxy 502 bis 504 meldet oder der Server nicht rechtzeitig antwortet. Die Sitzung prüft dann alle 15 Sekunden, ob er zurück ist. Abmelden oder eine beendete Sitzung löscht die Kopie. Im Entwicklungsmodus (`npm run dev`) gibt es keinen Service Worker.
 
 **Import:** `lib/importing.ts` erkennt, was eine gewählte Datei ist. `musicxml.ts` ergänzt, was alphaTab bei MusicXML weglässt (Worttrennung, übliche Akkordnamen), `writtenlyrics.ts` schreibt Text und Akkorde aus der Datei als Songtext, `textfile.ts` liest ChordPro und Textdateien.
 
@@ -75,6 +80,8 @@ Songtext wird so gespeichert, wie er eingegeben wurde. `parseSheet` macht daraus
 - **Zweiter Faktor (TOTP) ohne Bibliothek:** Der Algorithmus ist kurz und mit den Beispielwerten aus RFC 6238 getestet. Jeder Code gilt nur einmal. Das Geheimnis steht unverschlüsselt in der Datenbank, denn ein Schlüssel läge auf demselben Server.
 - **Eigene Sperre für Codes:** Sie zählt pro Konto statt pro Adresse, damit ein Angreifer mit bekanntem Passwort nicht von vielen Adressen aus raten kann.
 - **Admin-Login nur auf dem Server zurücksetzbar:** Sonst könnte eine gestohlene Admin-Sitzung das Konto übernehmen.
-- **Installation über die Community Scripts:** `proxmox/ct/songbook.sh` läuft auf dem Host und enthält auch das Update, `proxmox/install/songbook-install.sh` läuft im neuen Container. Beide lädt das Framework direkt vom Branch `main`. Änderungen dort gelten also sofort, nicht erst mit der nächsten Version.
+- **Installation über die Community Scripts:** `proxmox/ct/songbook.sh` läuft auf dem Host und startet auch das Update, `proxmox/install/songbook-install.sh` läuft im neuen Container. Beide lädt das Framework direkt vom Branch `main`. Änderungen dort gelten also sofort, nicht erst mit der nächsten Version.
+- **Update ohne Rechte für die App:** Der Knopf legt nur die leere Datei `update-requested` im Datenordner ab. `songbook-update.path` bemerkt sie und startet `songbook-update.sh` als root. Es übernimmt keine Angaben aus der App, sondern lädt immer das neueste Release. Das Ergebnis steht in `/var/lib/songbook-update`, wo die App nur lesen darf. Im Datenordner arbeitet das Skript mit den Rechten der App, damit untergeschobene Links nichts anrichten. Startet die neue Version nicht, kommen altes Programm und alte Datenbank zurück. `update` in der Konsole nutzt dasselbe Skript.
+- **Freie Sammlung im Programm:** Je Stück eine Textdatei in `internal/collection/songs`, bei Noten dazu MusicXML. `songs.collection_id` merkt sich die Herkunft, damit nichts doppelt übernommen wird. Aufgenommen wird nur, was nachweislich gemeinfrei ist, mit eigenen Akkorden und Sätzen.
 - **Keine Proxy-Erkennung:** Angaben eines Proxys zählen nur, wenn seine Adresse in `SONGBOOK_TRUSTED_PROXIES` steht.
 - **Gesamtlimit beim Login:** 30 Versuche pro Minute über alle Adressen. Bei einem verteilten Angriff kann das auch neue Anmeldungen kurz verzögern; angemeldete Geräte sind nicht betroffen.

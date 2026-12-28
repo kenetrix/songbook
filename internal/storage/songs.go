@@ -38,6 +38,10 @@ func (r *Songs) List(ctx context.Context, userID int64, f song.Filter) ([]song.S
 		where = append(where, "EXISTS (SELECT 1 FROM arrangements a WHERE a.song_id = s.id AND a.instrument = ?)")
 		args = append(args, f.Instrument)
 	}
+	if f.Tag != "" {
+		where = append(where, "EXISTS (SELECT 1 FROM song_tags t WHERE t.song_id = s.id AND t.name = ?)")
+		args = append(args, f.Tag)
+	}
 	if f.FavoriteOnly {
 		where = append(where, "f.song_id IS NOT NULL")
 	}
@@ -80,10 +84,10 @@ func (r *Songs) Get(ctx context.Context, userID, id int64) (song.Song, error) {
 	s := song.Song{ID: id}
 	var created, updated int64
 	err := r.db.QueryRowContext(ctx, `
-		SELECT title, artist, note, status, review_note, COALESCE(requested_by, 0), created_at, updated_at,
+		SELECT title, artist, note, collection_id, status, review_note, COALESCE(requested_by, 0), created_at, updated_at,
 		       EXISTS (SELECT 1 FROM favorites WHERE song_id = songs.id AND user_id = ?)
 		FROM songs WHERE id = ?`, userID, id).
-		Scan(&s.Title, &s.Artist, &s.Note, &s.Status, &s.ReviewNote, &s.RequestedBy, &created, &updated, &s.Favorite)
+		Scan(&s.Title, &s.Artist, &s.Note, &s.CollectionID, &s.Status, &s.ReviewNote, &s.RequestedBy, &created, &updated, &s.Favorite)
 	if errors.Is(err, sql.ErrNoRows) {
 		return song.Song{}, song.ErrNotFound
 	}
@@ -114,8 +118,53 @@ func (r *Songs) Get(ctx context.Context, userID, id int64) (song.Song, error) {
 	if err := r.loadPages(ctx, &s); err != nil {
 		return song.Song{}, err
 	}
+	if s.Tags, err = r.texts(ctx, `SELECT name FROM song_tags WHERE song_id = ? ORDER BY name`, id); err != nil {
+		return song.Song{}, err
+	}
 	s.PlaySettings, err = r.playSettings(ctx, userID, id)
 	return s, err
+}
+
+// Tags implements song.Repository.
+func (r *Songs) Tags(ctx context.Context) ([]string, error) {
+	return r.texts(ctx, `
+		SELECT DISTINCT t.name FROM song_tags t JOIN songs s ON s.id = t.song_id
+		WHERE s.status = 'published'`)
+}
+
+// CollectionIDs implements song.Repository.
+func (r *Songs) CollectionIDs(ctx context.Context) ([]string, error) {
+	return r.texts(ctx, `SELECT collection_id FROM songs WHERE collection_id <> ''`)
+}
+
+// texts runs a query for a single text column.
+func (r *Songs) texts(ctx context.Context, query string, args ...any) ([]string, error) {
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := []string{}
+	for rows.Next() {
+		var text string
+		if err := rows.Scan(&text); err != nil {
+			return nil, err
+		}
+		result = append(result, text)
+	}
+	return result, rows.Err()
+}
+
+func replaceTags(ctx context.Context, tx *sql.Tx, songID int64, tags []string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM song_tags WHERE song_id = ?`, songID); err != nil {
+		return err
+	}
+	for _, tag := range tags {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO song_tags (song_id, name) VALUES (?, ?)`, songID, tag); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // loadPages adds the pages to the arrangements of a song.
@@ -148,9 +197,9 @@ func (r *Songs) Create(ctx context.Context, s song.Song) (int64, error) {
 	var id int64
 	err := inTx(ctx, r.db, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `
-			INSERT INTO songs (title, artist, note, status, requested_by, created_at, updated_at)
-			VALUES (?, ?, ?, ?, NULLIF(?, 0), ?, ?)`,
-			s.Title, s.Artist, s.Note, s.Status, s.RequestedBy, toMillis(s.CreatedAt), toMillis(s.UpdatedAt))
+			INSERT INTO songs (title, artist, note, collection_id, status, requested_by, created_at, updated_at)
+			VALUES (?, ?, ?, ?, ?, NULLIF(?, 0), ?, ?)`,
+			s.Title, s.Artist, s.Note, s.CollectionID, s.Status, s.RequestedBy, toMillis(s.CreatedAt), toMillis(s.UpdatedAt))
 		if err != nil {
 			return err
 		}
@@ -162,7 +211,7 @@ func (r *Songs) Create(ctx context.Context, s song.Song) (int64, error) {
 				return err
 			}
 		}
-		return nil
+		return replaceTags(ctx, tx, id, s.Tags)
 	})
 	return id, err
 }
@@ -188,7 +237,7 @@ func (r *Songs) Update(ctx context.Context, s song.Song) error {
 				return err
 			}
 		}
-		return nil
+		return replaceTags(ctx, tx, s.ID, s.Tags)
 	})
 }
 

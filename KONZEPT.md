@@ -13,7 +13,7 @@ Ein **Song** ist das Stück selbst. Eine **Version** ist das, was du spielst, z.
 | Status | freigegeben, wartet auf Freigabe, abgelehnt |
 | Angefragt von, Begründung | nur bei Anfragen |
 | Notiz | freier Text |
-| Tags | beliebig viele |
+| Tags | bis zu 20, für alle gleich, vom Admin gepflegt |
 | Angelegt, geändert | automatisch |
 
 ### Version (gehört zu einem Song)
@@ -65,7 +65,7 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 └──────────────────────────┘
 ```
 - Favorit direkt in der Liste setzen. „Favoriten“ ist ein Filter und lässt sich mit Suche und Instrument kombinieren.
-- Der Plus-Knopf oben auf der Songs-Seite legt einen neuen Song an, bei Mitgliedern schlägt er einen vor. Er bietet Texteingabe, Dateiimport und PDF/Foto-Upload, später auch die freie Sammlung.
+- Der Plus-Knopf oben auf der Songs-Seite legt einen neuen Song an, bei Mitgliedern schlägt er einen vor. Er bietet Texteingabe, Dateiimport und PDF/Foto-Upload.
 
 ### Spielansicht
 ```
@@ -100,7 +100,8 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 - **Anfragen:** Mitglieder sehen ihre eigenen mit Status, der Admin alle offenen. Die Zahl offener Anfragen steht beim Admin am Tab „Konto“.
 - **Nutzer (nur Admin):** einladen, Passwort zurücksetzen, löschen.
 - **Einladung:** Name und Passwort wählen, danach direkt angemeldet.
-- **Konto:** eigene Anfragen (Mitglieder), freie Sammlung, Design hell/dunkel, Export, Abmelden und die Seite **Sicherheit** mit zweitem Faktor, Geräten und Passwort. Admins haben hier zusätzlich die Sektion **Admin** mit Anfragen und Nutzern.
+- **Konto:** eigene Anfragen (Mitglieder), Design hell/dunkel, Export, Abmelden und die Seite **Sicherheit** mit zweitem Faktor, Geräten und Passwort. Admins haben hier zusätzlich die Sektion **Admin** mit Anfragen, Nutzern, freier Sammlung und Update. Unten steht für alle die installierte Version.
+- **Zurück:** Songs und Unterseiten haben oben eine feste Leiste mit Pfeil. Von einem Song geht es an dieselbe Stelle der Liste zurück, Suche und Filter bleiben erhalten.
 - **Login:** Name und Passwort, danach bei Bedarf der Code.
 
 ## Reihenfolge der Umsetzung
@@ -109,5 +110,5 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 2. **Spielen:** Auto-Scroll, Transponieren/Capo, Schriftgröße, Griffbilder. *Umgesetzt.*
 3. **Installation:** Proxmox-Skript und Update, damit die App früh auf echten Geräten läuft. Vorher kommen zweiter Faktor und Geräteliste, weil die App dann im Internet steht. *Umgesetzt, auf echtem Proxmox noch nicht getestet.*
 4. **Noten und Dateien:** Guitar Pro, MusicXML, ChordPro/Text, PDF/Foto. *Umgesetzt, ohne Ton.*
-5. **Offline** und Installation auf dem Startbildschirm.
-6. **Ergänzungen:** freie Sammlung, Tags, Übungsstatus, Export.
+5. **Offline** (nur Favoriten) und Installation auf dem Startbildschirm. *Umgesetzt, auf echten Handys noch nicht getestet.*
+6. **Ergänzungen:** freie Sammlung, Tags, Update-Knopf, Übungsstatus, Export. *Die ersten drei sind umgesetzt, Übungsstatus und Export fehlen noch.*

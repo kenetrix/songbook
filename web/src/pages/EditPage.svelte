@@ -3,11 +3,12 @@
   import ArrangementFields from '../components/ArrangementFields.svelte';
   import Icon from '../components/Icon.svelte';
   import LyricsDialog from '../components/LyricsDialog.svelte';
+  import TagField from '../components/TagField.svelte';
   import TrackDialog from '../components/TrackDialog.svelte';
   import { ApiError, messageOf } from '../lib/api/client';
   import { downloadFile, uploadFile } from '../lib/api/files';
   import { requestSong } from '../lib/api/requests';
-  import { createSong, deleteSong, getSong, updateSong } from '../lib/api/songs';
+  import { createSong, deleteSong, getSong, listTags, updateSong } from '../lib/api/songs';
   import type { Arrangement, SongInput } from '../lib/api/types';
   import { t } from '../lib/i18n';
   import { parseScore, readImport } from '../lib/importing';
@@ -31,6 +32,7 @@
     fileId: 0, track: 0, pages: [],
   });
 
+  const parent = $derived(id === undefined ? paths.songs : paths.song(id));
   const asRequest = $derived(id === undefined && !session.isAdmin);
   const heading = $derived(
     asRequest ? t.requests.create : id === undefined ? t.editor.newSong : t.editor.editSong,
@@ -39,6 +41,10 @@
   let form = $state<SongInput>();
   let selected = $state(0);
   const labels = $derived(arrangementLabels(form?.arrangements ?? []));
+  let tagField = $state<TagField>();
+  let knownTags = $state.raw<string[]>([]);
+  // Only suggestions, so a failure may go unnoticed.
+  listTags().then((tags) => (knownTags = tags), () => {});
   let error = $state('');
   let busy = $state(false);
   /** An imported file whose tracks are being chosen. */
@@ -86,12 +92,12 @@
 
   async function load() {
     if (id === undefined) {
-      open({ title: '', artist: '', note: '', arrangements: [newArrangement()] });
+      open({ title: '', artist: '', note: '', tags: [], arrangements: [newArrangement()] });
       return;
     }
     try {
-      const { title, artist, note, arrangements } = await getSong(id);
-      open({ title, artist, note, arrangements });
+      const { title, artist, note, tags, arrangements } = await getSong(id);
+      open({ title, artist, note, tags, arrangements });
     } catch (e) {
       error = messageOf(e);
     }
@@ -105,7 +111,7 @@
     try {
       const target = await action();
       finished = true;
-      router.replace(target);
+      router.back(target);
     } catch (e) {
       error = messageOf(e);
     } finally {
@@ -115,6 +121,7 @@
 
   function save(event: SubmitEvent) {
     event.preventDefault();
+    tagField?.commit();
     const input = $state.snapshot(form)!;
     runAndLeave(async () => {
       if (asRequest) {
@@ -325,6 +332,7 @@
         <button type="button" class="button danger" onclick={removeArrangement}>{t.editor.removeArrangement}</button>
       {/if}
 
+      <TagField bind:this={tagField} bind:tags={form.tags} known={knownTags} />
       <label>{t.editor.note} <textarea rows="3" bind:value={form.note} maxlength="5000"></textarea></label>
       {#if id !== undefined}
         <button type="button" class="button danger" disabled={busy} onclick={() => remove(id)}>{t.editor.deleteSong}</button>
@@ -333,7 +341,7 @@
       <footer>
         {#if error}<p class="error" role="alert">{error}</p>{/if}
         {#if progress}<p class="muted" role="status">{progress}</p>{/if}
-        <a class="button" href={id === undefined ? paths.songs : paths.song(id)}>{t.cancel}</a>
+        <a class="button" href={parent} onclick={(e) => router.followBack(e, parent)}>{t.cancel}</a>
         <button class="button primary" disabled={busy}>
           {busy ? t.editor.saving : asRequest ? t.requests.submit : t.editor.save}
         </button>

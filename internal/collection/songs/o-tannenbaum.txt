@@ -1,0 +1,22 @@
+title: O Tannenbaum
+artist: Ernst Anschütz
+key: G
+tempo: 100
+tags: Weihnachten
+note: Gemeinfrei. Text: Ernst Anschütz (1780–1861), 1824. Melodie: Volksweise. Akkorde für diese Sammlung gesetzt.
+
+[Strophe 1]
+O [G]Tannenbaum, o Tannenbaum
+Wie [Am]grün sind [D]deine [G]Blätter
+Du grünst nicht nur zur [C]Sommerzeit
+Nein, [D]auch im Winter, wenn es [G]schneit
+O Tannenbaum, o Tannenbaum
+Wie [Am]grün sind [D]deine [G]Blätter
+
+[Strophe 2]
+O [G]Tannenbaum, o Tannenbaum
+Du [Am]kannst mir [D]sehr ge[G]fallen
+Wie oft hat nicht zur [C]Weihnachtszeit
+Ein [D]Baum von dir mich hoch er[G]freut
+O Tannenbaum, o Tannenbaum
+Du [Am]kannst mir [D]sehr ge[G]fallen

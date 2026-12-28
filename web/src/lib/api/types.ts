@@ -34,6 +34,8 @@ export interface SongInput {
   title: string;
   artist: string;
   note: string;
+  /** Free keywords, the same for everybody. */
+  tags: string[];
   arrangements: Arrangement[];
 }
 

@@ -14,9 +14,11 @@ import (
 	"testing/fstest"
 
 	"songbook/internal/auth"
+	"songbook/internal/collection"
 	"songbook/internal/httpapi"
 	"songbook/internal/song"
 	"songbook/internal/storage"
+	"songbook/internal/update"
 )
 
 const password = "a long test password"
@@ -38,9 +40,16 @@ func newAPI(t *testing.T) *api {
 	if _, err := authService.SetPassword(t.Context(), "Boss", password); err != nil {
 		t.Fatal(err)
 	}
+	songs := song.NewService(storage.NewSongs(db))
+	freeSongs, err := collection.NewService(songs)
+	if err != nil {
+		t.Fatal(err)
+	}
 	return &api{t: t, handler: httpapi.New(httpapi.Options{
-		Songs:          song.NewService(storage.NewSongs(db)),
+		Songs:          songs,
 		Auth:           authService,
+		Collection:     freeSongs,
+		Updates:        update.NewService("v1.0.0", t.TempDir(), "", "http://127.0.0.1:1"),
 		Logger:         slog.New(slog.DiscardHandler),
 		Frontend:       fstest.MapFS{"index.html": {Data: []byte("<title>Songbook</title>")}},
 		TrustedProxies: []netip.Prefix{netip.MustParsePrefix("192.0.2.1/32")}, // sender in httptest
@@ -103,7 +112,7 @@ func (a *api) invite(name string) *api {
 }
 
 var memberRoutes = []string{
-	"GET /api/session", "DELETE /api/session", "GET /api/songs", "GET /api/songs/1", "PUT /api/songs/1/favorite",
+	"GET /api/session", "DELETE /api/session", "GET /api/songs", "GET /api/favorites", "GET /api/tags", "GET /api/version", "GET /api/songs/1", "PUT /api/songs/1/favorite",
 	"PUT /api/songs/1/arrangements/1/play-settings", "POST /api/files", "GET /api/files/1",
 	"PUT /api/account/password", "GET /api/account/sessions", "DELETE /api/account/sessions", "DELETE /api/account/sessions/ab",
 	"POST /api/account/second-factor/proposal", "PUT /api/account/second-factor", "DELETE /api/account/second-factor",
@@ -111,6 +120,7 @@ var memberRoutes = []string{
 }
 
 var adminRoutes = []string{
+	"GET /api/collection", "POST /api/collection", "GET /api/update", "GET /api/update/latest", "POST /api/update",
 	"POST /api/songs", "PUT /api/songs/1", "DELETE /api/songs/1", "PUT /api/requests/1/review",
 	"GET /api/users", "DELETE /api/users/1", "POST /api/users/1/reset-link", "DELETE /api/users/1/second-factor", "POST /api/invites",
 }
@@ -288,4 +298,49 @@ func TestSongLifecycle(t *testing.T) {
 	if w := a.do("GET", "/api/songs", ""); strings.TrimSpace(w.Body.String()) != "[]" {
 		t.Fatalf("list not empty: %s", w.Body)
 	}
+}
+
+func TestFavoritesAreCompleteAndPersonal(t *testing.T) {
+	admin := newAPI(t)
+	admin.login()
+	mia := admin.invite("Mia")
+	admin.want(admin.do("POST", "/api/songs", songBody), http.StatusCreated)
+	admin.want(admin.do("PUT", "/api/songs/1/favorite", `{"favorite":true}`), http.StatusNoContent)
+	admin.wantInList("/api/favorites", "[C]La", true)
+	mia.wantInList("/api/favorites", "Wish", false)
+	admin.want(admin.do("DELETE", "/api/songs/1", ""), http.StatusNoContent)
+	admin.wantInList("/api/favorites", "Wish", false)
+}
+
+func TestTags(t *testing.T) {
+	admin := newAPI(t)
+	admin.login()
+	mia := admin.invite("Mia")
+	tagged := func(tags string) string { return strings.Replace(songBody, `"note":""`, `"note":"","tags":`+tags, 1) }
+	admin.want(admin.do("POST", "/api/songs", tagged(`[" Camp  fire","camp fire","","Über"]`)), http.StatusCreated)
+	mia.wantInList("/api/songs/1", `"tags":["Camp fire","Über"]`, true)
+	mia.wantInList("/api/songs?tag=Camp+fire", "Wish", true)
+	mia.wantInList("/api/songs?tag=Camp", "Wish", false)
+
+	// The tags of a request stay hidden until it is published.
+	mia.want(mia.do("POST", "/api/requests", tagged(`["Secret"]`)), http.StatusCreated)
+	mia.wantInList("/api/tags", `["Camp fire","Über"]`, true)
+
+	admin.want(admin.do("PUT", "/api/songs/1", tagged(`["`+strings.Repeat("x", 41)+`"]`)), http.StatusUnprocessableEntity)
+	admin.want(admin.do("PUT", "/api/songs/1", songBody), http.StatusOK)
+	mia.wantInList("/api/tags", "[]", true)
+}
+
+func TestMembersSeeTheVersion(t *testing.T) {
+	admin := newAPI(t)
+	admin.login()
+	admin.invite("Mia").wantInList("/api/version", `"version":"v1.0.0"`, true)
+}
+
+func TestUpdateNeedsSystemService(t *testing.T) {
+	a := newAPI(t)
+	a.login()
+	a.wantInList("/api/update", `"current":"v1.0.0","supported":false`, true)
+	a.want(a.do("GET", "/api/update/latest", ""), http.StatusBadGateway)
+	a.want(a.do("POST", "/api/update", ""), http.StatusConflict)
 }

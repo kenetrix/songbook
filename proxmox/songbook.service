@@ -6,6 +6,7 @@ Wants=network-online.target
 [Service]
 User=songbook
 Group=songbook
+Environment=SONGBOOK_UPDATE_DIR=/var/lib/songbook-update
 EnvironmentFile=/etc/songbook/songbook.env
 ExecStart=/opt/songbook/songbook serve
 StateDirectory=songbook

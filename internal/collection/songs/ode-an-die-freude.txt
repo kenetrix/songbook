@@ -1,0 +1,7 @@
+title: Ode an die Freude
+artist: Ludwig van Beethoven
+key: D
+tempo: 108
+tags: Klassik, Klavier leicht
+note: Gemeinfrei. Melodie: Ludwig van Beethoven (1770–1827), 9. Sinfonie, 1824. Leichter Satz für diese Sammlung.
+score: ode-an-die-freude.musicxml

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PageBar from '../components/PageBar.svelte';
   import { messageOf } from '../lib/api/client';
   import { withdrawRequest } from '../lib/api/requests';
   import type { SongRequest } from '../lib/api/types';
@@ -37,8 +38,7 @@
 </script>
 
 <main class="page">
-  <p class="back"><a class="button bare" href={paths.account}>{t.account.back}</a></p>
-  <h1>{session.isAdmin ? t.requests.adminTitle : t.requests.memberTitle}</h1>
+  <PageBar back={paths.account} backLabel={t.account.title} heading={session.isAdmin ? t.requests.adminTitle : t.requests.memberTitle} />
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
   {#if requests.items?.length}
@@ -62,8 +62,6 @@
 </main>
 
 <style>
-  .back { margin: -0.5rem -0.5rem 0.5rem; }
-  h1 { margin-bottom: 1rem; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
   li a { flex: 1; min-width: 0; display: grid; padding: 0.75rem 0; text-decoration: none; overflow-wrap: anywhere; }
