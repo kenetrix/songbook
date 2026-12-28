@@ -33,9 +33,16 @@ describe('detectPitch', () => {
     expect(found).toBeCloseTo(82.41, 0);
   });
 
+  it.each(tunings.standard)('finds the quiet string %i of an electric guitar without an amplifier', (pitch) => {
+    let seed = 1;
+    const samples = tone(frequencyOf(pitch), 48_000, [0.3, 1, 0.8, 0.5], 0.0005, 8192)
+      .map((value) => value + ((seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647 - 0.5) * 0.0004);
+    expect(Math.abs(centsFrom(pitch, detectPitch(samples, 48_000, range)!))).toBeLessThan(5);
+  });
+
   it('ignores silence and noise', () => {
     expect(detectPitch(new Float32Array(4096), 48_000, range)).toBeUndefined();
-    expect(detectPitch(tone(110, 48_000, [1], 0.001), 48_000, range)).toBeUndefined();
+    expect(detectPitch(tone(110, 48_000, [1], 0.0001), 48_000, range)).toBeUndefined();
     let seed = 1;
     const noise = Float32Array.from({ length: 4096 }, () => ((seed = (seed * 16_807) % 2_147_483_647) / 2_147_483_647 - 0.5) * 0.5);
     expect(detectPitch(noise, 48_000, range)).toBeUndefined();

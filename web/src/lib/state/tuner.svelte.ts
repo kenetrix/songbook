@@ -1,4 +1,4 @@
-import { detectPitch, median, tunerProfiles, type TunableInstrument } from '../music/pitch';
+import { detectPitch, median, tunerProfiles, type PitchRange, type TunableInstrument } from '../music/pitch';
 import { keepScreenOn } from '../wakelock';
 
 /** Why the microphone cannot be used. */
@@ -46,7 +46,7 @@ export class Tuner {
       await context.resume();
       if (signal.aborted) return;
       const analyser = new AnalyserNode(context, { fftSize: tunerProfiles[this.#instrument].samples });
-      context.createMediaStreamSource(stream).connect(analyser);
+      withoutNoise(context.createMediaStreamSource(stream), tunerProfiles[this.#instrument].range).connect(analyser);
       keepScreenOn(signal);
       this.running = true;
       this.#listen(analyser, signal);
@@ -69,16 +69,20 @@ export class Tuner {
     const samples = new Float32Array(analyser.fftSize);
     let recent: number[] = [];
     let heard = 0;
+    let previous: number | undefined;
     const timer = setInterval(() => {
       analyser.getFloatTimeDomainData(samples);
       const found = detectPitch(samples, analyser.context.sampleRate, range);
       const now = performance.now();
-      if (found !== undefined) {
+      // Noise may look like a tone once, but not twice the same.
+      const confirmed = recent.length > 0 || (found && previous && isSameTone(found, previous));
+      previous = found;
+      if (found !== undefined && confirmed) {
         heard = now;
         const last = recent.length ? median(recent) : found;
         // A new tone, unless it is only a single wrong reading.
-        const isNew = Math.abs(Math.log2(found / last)) > 1 / 24;
-        recent = isNew && Math.abs(Math.log2(found / recent.at(-1)!)) < 1 / 24 ? [found] : [...recent, found].slice(-COMBINED);
+        const isNew = !isSameTone(found, last);
+        recent = isNew && isSameTone(found, recent.at(-1)!) ? [found] : [...recent, found].slice(-COMBINED);
         this.frequency = median(recent);
       } else if (now - heard > FADE_OUT) {
         recent = [];
@@ -87,6 +91,19 @@ export class Tuner {
     }, INTERVAL);
     signal.addEventListener('abort', () => clearInterval(timer));
   }
+}
+
+/** Whether two readings are less than a quarter tone apart. */
+const isSameTone = (a: number, b: number) => Math.abs(Math.log2(a / b)) < 1 / 24;
+
+/** Keeps only the frequencies of the instrument, so that quiet strings stand out from the noise of the microphone. */
+function withoutNoise(source: AudioNode, { lowest, highest }: PitchRange): AudioNode {
+  const { context } = source;
+  return [
+    new BiquadFilterNode(context, { type: 'highpass', frequency: lowest }),
+    new BiquadFilterNode(context, { type: 'lowpass', frequency: highest }),
+    new BiquadFilterNode(context, { type: 'lowpass', frequency: highest }),
+  ].reduce<AudioNode>((node, filter) => node.connect(filter), source);
 }
 
 function errorOf(error: unknown): TunerError {

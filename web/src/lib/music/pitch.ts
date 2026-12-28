@@ -52,15 +52,19 @@ interface TunerProfile {
 }
 
 export const tunerProfiles: Record<TunableInstrument, TunerProfile> = {
-  guitar: { tunings: ['standard', 'halfStepDown', 'dropD', 'chromatic'], range: { lowest: 55, highest: 1400 }, samples: 4096 },
+  guitar: { tunings: ['standard', 'halfStepDown', 'dropD', 'chromatic'], range: { lowest: 55, highest: 1400 }, samples: 8192 },
   bass: { tunings: ['bass', 'bassFiveStrings', 'bassDropD', 'chromatic'], range: { lowest: 27, highest: 700 }, samples: 8192 },
   piano: { tunings: ['chromatic'], range: { lowest: 26, highest: 4400 }, samples: 8192 },
 };
 
-/** Quieter input is taken for silence. */
-const SILENCE = 0.003;
-/** How much two periods may differ, 0 means they are the same. */
-const MAX_DIFFERENCE = 0.15;
+/** Quieter input is taken for silence. An electric guitar without an amplifier is hardly louder. */
+const SILENCE = 0.0002;
+/** How much two periods of a clear tone may differ, 0 means they are the same. */
+const CLEAR = 0.15;
+/** The same for a quiet tone with noise around it. */
+const NOISY = 0.4;
+/** How much worse than the best shift a shorter one may be, so that the tone is not taken for a lower one. */
+const TOLERANCE = 0.1;
 
 /**
  * Frequency of the tone in the samples, or undefined for silence and noise.
@@ -88,8 +92,11 @@ export function detectPitch(samples: Float32Array, sampleRate: number, { lowest,
     differences[shift] = sum > 0 ? (difference * shift) / sum : 1;
   }
 
+  const best = differences.subarray(shortest, longest + 1).reduce((a, b) => Math.min(a, b));
+  if (best >= NOISY) return undefined;
+  const limit = Math.max(CLEAR, best + TOLERANCE);
   for (let shift = shortest; shift <= longest; shift++) {
-    if (differences[shift]! >= MAX_DIFFERENCE) continue;
+    if (differences[shift]! >= limit) continue;
     while (shift < longest && differences[shift + 1]! < differences[shift]!) shift++;
     // The real minimum lies between the samples, on a parabola through three of them.
     const [before, here, after] = [differences[shift - 1]!, differences[shift]!, differences[shift + 1]!];
