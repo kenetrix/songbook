@@ -8,18 +8,18 @@
   import Stepper from './Stepper.svelte';
 
   /** Controls for playing, always at the bottom of the screen. */
-  let { arrangement, settings }: { arrangement: Arrangement; settings: SongPlaySettings } = $props();
+  let { arrangement, lyricsOnly, settings }: { arrangement: Arrangement; lyricsOnly: boolean; settings: SongPlaySettings } = $props();
 
   let panel = $state<'key' | 'size'>();
   const current = $derived(settings.of(arrangement));
   // Only chords can be moved, not the positions in a tab.
-  const canTranspose = $derived(arrangement.kind === 'chords');
+  const canTranspose = $derived(arrangement.kind === 'chords' && !lyricsOnly);
   const isChanged = $derived(current.transpose !== 0 || current.shift !== 0);
 
   const scroll = new AutoScroll(() => current.speed * fontSize.current);
-  // Another arrangement has another length, so it does not just go on there.
+  // Another version has another length, so it does not just go on there.
   $effect(() => {
-    void arrangement.id;
+    void [arrangement.id, lyricsOnly];
     return () => scroll.stop();
   });
 

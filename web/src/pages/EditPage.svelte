@@ -5,15 +5,16 @@
   import LyricsDialog from '../components/LyricsDialog.svelte';
   import TagField from '../components/TagField.svelte';
   import TrackDialog from '../components/TrackDialog.svelte';
+  import TrackPicker from '../components/TrackPicker.svelte';
   import VersionPicker from '../components/VersionPicker.svelte';
   import { ApiError, messageOf } from '../lib/api/client';
   import { downloadFile, uploadFile } from '../lib/api/files';
   import { requestSong } from '../lib/api/requests';
   import { createSong, deleteSong, getSong, listTags, updateSong } from '../lib/api/songs';
-  import type { Arrangement, SongInput } from '../lib/api/types';
+  import type { Arrangement, Kind, SongInput } from '../lib/api/types';
   import { t } from '../lib/i18n';
   import { parseScore, readImport } from '../lib/importing';
-  import { arrangementLabels } from '../lib/labels';
+  import { hasTrack, versionsOf } from '../lib/labels';
   import { addLyrics, hasOnlyChords } from '../lib/music/addlyrics';
   import { chordSheet } from '../lib/music/detect';
   import { lyricsSheet } from '../lib/music/lyrics';
@@ -22,7 +23,7 @@
   import { formatTuning, mainTuning } from '../lib/music/tuning';
   import { instrumentsOf } from '../lib/tags';
   import { isPageFile, MAX_PAGES } from '../lib/pages';
-  import { dialog } from '../lib/state/dialog.svelte';
+  import { dialog, type Question } from '../lib/state/dialog.svelte';
   import { requests } from '../lib/state/requests.svelte';
   import { paths, router } from '../lib/state/router.svelte';
   import { session } from '../lib/state/session.svelte';
@@ -43,7 +44,12 @@
 
   let form = $state<SongInput>();
   let selected = $state(0);
-  const labels = $derived(arrangementLabels(form?.arrangements ?? []));
+  const versions = $derived(versionsOf(form?.arrangements ?? []));
+  const version = $derived(versions.find((v) => hasTrack(v, selected)));
+  const isScore = $derived(form?.arrangements[selected]?.kind === 'score');
+  /** Whether the version consists of tracks, which then have names. */
+  const hasTracks = $derived(isScore || (version?.tracks.length ?? 0) > 1);
+  const trackLabel = $derived(version?.tracks.find(({ index }) => index === selected)?.label ?? '');
   let tagField = $state<TagField>();
   let knownTags = $state.raw<string[]>([]);
   // Only suggestions, so a failure may go unnoticed.
@@ -145,9 +151,8 @@
     });
   }
 
-  function addArrangement() {
-    form!.arrangements.push(newArrangement());
-    selected = form!.arrangements.length - 1;
+  function addArrangement(kind: Kind) {
+    insertArrangements([{ ...newArrangement(), kind }], { title: '', artist: '' });
   }
 
   /** The file of the song, which knows when the chords change and where the voice sings. */
@@ -272,7 +277,7 @@
       }));
       // Chords come first, because the first arrangement is the one that opens.
       const chords = options
-        ? [{ ...newArrangement(), name: t.kinds.chords, content: chordText(score, options), tempo: score.tempo, tuning: mainTuning(score.tracks, options.melody) }]
+        ? [{ ...newArrangement(), content: chordText(score, options), tempo: score.tempo, tuning: mainTuning(score.tracks, options.melody) }]
         : [];
       insertArrangements(added, score, chords);
     } catch (e) {
@@ -282,10 +287,21 @@
     }
   }
 
-  async function removeArrangement() {
-    if (!(await dialog.confirm(t.editor.confirmRemoveArrangement(labels[selected]!)))) return;
-    form!.arrangements.splice(selected, 1);
-    selected = Math.max(0, selected - 1);
+  /** Removes the arrangements at some positions and then shows the one that was at another. */
+  async function removeArrangements(removed: number[], next: number, question: Question) {
+    if (!(await dialog.confirm(question))) return;
+    form!.arrangements = form!.arrangements.filter((_, i) => !removed.includes(i));
+    selected = next - removed.filter((position) => position < next).length;
+  }
+
+  function removeVersion() {
+    const next = versions.find((other) => other !== version)!.tracks[0]!.index;
+    removeArrangements(version!.tracks.map(({ index }) => index), next, t.editor.confirmRemoveVersion(version!.type));
+  }
+
+  function removeTrack() {
+    const next = version!.tracks.find(({ index }) => index !== selected)!.index;
+    removeArrangements([selected], next, t.editor.confirmRemoveTrack(version!.type, trackLabel));
   }
 </script>
 
@@ -329,21 +345,39 @@
       <section aria-labelledby="arrangements-title">
         <h2 id="arrangements-title">{t.editor.arrangements}</h2>
         <p class="muted">{t.editor.arrangementsHint}</p>
-        <VersionPicker arrangements={form.arrangements} bind:selected />
+        <VersionPicker {versions} current={version} {selected} onchoose={(_, position) => (selected = position)} />
         <div class="add">
-          <button type="button" class="button" onclick={addArrangement}><Icon name="plus" />{t.editor.addArrangement}</button>
+          <button type="button" class="button" onclick={() => addArrangement('chords')}><Icon name="plus" />{t.editor.typeChords}</button>
+          <button type="button" class="button" onclick={() => addArrangement('tab')}><Icon name="plus" />{t.editor.typeTab}</button>
           {#if id !== undefined}{@render importButtons()}{/if}
         </div>
       </section>
 
-      {#key form.arrangements[selected]}
-        <ArrangementFields
-          bind:arrangement={form.arrangements[selected]!} named={form.arrangements.length > 1}
-          onaddlyrics={canAddLyrics ? startLyrics : undefined} onaddpages={() => choosePages(true)} onaddtracks={chooseMoreTracks} {busy}
-        />
-      {/key}
-      {#if form.arrangements.length > 1}
-        <button type="button" class="button danger" onclick={removeArrangement}>{t.editor.removeArrangement(labels[selected]!)}</button>
+      {#if version}
+        <section aria-labelledby="version-title">
+          <h2 id="version-title">{t.editor.version(version.type)}</h2>
+          <p class="muted">{t.editor.versionHints[version.type]}</p>
+          <TrackPicker {version} bind:selected />
+          {#if isScore}
+            <button type="button" class="button start" disabled={busy} onclick={chooseMoreTracks}><Icon name="plus" />{t.score.addMoreTracks}</button>
+          {/if}
+          <!-- What belongs to one track only stands in a frame. -->
+          <div class={['fields', { track: hasTracks }]}>
+            {#if hasTracks}<h3>{t.editor.track(version.type, trackLabel)}</h3>{/if}
+            {#key form.arrangements[selected]}
+              <ArrangementFields
+                bind:arrangement={form.arrangements[selected]!} named={hasTracks}
+                onaddlyrics={canAddLyrics ? startLyrics : undefined} onaddpages={() => choosePages(true)} {busy}
+              />
+            {/key}
+            {#if version.tracks.length > 1}
+              <button type="button" class="button danger" onclick={removeTrack}>{t.editor.removeTrack(version.type)}</button>
+            {/if}
+          </div>
+          {#if versions.length > 1}
+            <button type="button" class="button danger" onclick={removeVersion}>{t.editor.removeVersion(version.type)}</button>
+          {/if}
+        </section>
       {/if}
 
       <TagField bind:this={tagField} bind:tags={form.tags} known={knownTags} instruments={instrumentsOf(form.arrangements)} />
@@ -399,6 +433,10 @@
   .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
   section { display: grid; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
   h2 { font-size: 1rem; }
+  h3 { font-size: 0.9375rem; }
+  .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+  .track { padding: 0.875rem; border: 1px solid var(--line); border-radius: var(--radius); }
+  @media (min-width: 60rem) { .start { justify-self: start; } }
   section p { margin-top: -0.5rem; font-size: 0.875rem; }
   .import { display: grid; gap: 0.5rem; padding: 0.875rem; border: 1px dashed var(--line); border-radius: var(--radius); }
   .import p { font-size: 0.875rem; text-align: center; }
@@ -406,7 +444,7 @@
   @media (min-width: 60rem) {
     .import { grid-template-columns: auto auto 1fr; align-items: center; gap: 1rem; }
     .import p { text-align: left; }
-    .add { grid-template-columns: repeat(3, max-content); }
+    .add { grid-template-columns: repeat(4, max-content); }
   }
   .danger { justify-self: start; }
 </style>

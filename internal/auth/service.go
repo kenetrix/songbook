@@ -80,6 +80,7 @@ type Repository interface {
 	CreateUser(ctx context.Context, u User, passwordHash string) error
 	// SetName returns a validation error if another user has the name.
 	SetName(ctx context.Context, userID int64, name string) error
+	SetProfile(ctx context.Context, userID int64, displayName string, title Title) error
 	// SetPasswordHash replaces the hash and ends all sessions of the user except keep.
 	SetPasswordHash(ctx context.Context, userID int64, hash string, keep TokenHash) error
 	// SetSecondFactor stores the secret and the step of the code that confirmed

@@ -75,9 +75,19 @@ export interface SongRequest {
   createdAt: string;
 }
 
+/** Playful titles that users choose from, the same as in internal/auth/user.go. */
+export const userTitles = [
+  'rockstar', 'newbie', 'shy', 'campfireHero', 'keyWizard', 'stringAcrobat', 'headbanger', 'showerSinger', 'virtuoso', 'nightOwl',
+] as const;
+export type UserTitle = (typeof userTitles)[number];
+
 export interface User {
   id: number;
+  /** For logging in. */
   name: string;
+  /** What others see. Empty if that is the name. */
+  displayName: string;
+  title: UserTitle | '';
   role: 'admin' | 'member';
   /** Whether logging in needs a code as well. */
   secondFactor: boolean;

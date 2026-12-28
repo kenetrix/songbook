@@ -2,7 +2,7 @@
   import type { Instrument, Kind } from '../lib/api/types';
   import { t } from '../lib/i18n';
   import { isPlayable } from '../lib/music/chords';
-  import { parseSheet } from '../lib/music/sheet';
+  import { parseSheet, plainLyrics } from '../lib/music/sheet';
   import { transposeSheet } from '../lib/music/transpose';
   import type { Pitches } from '../lib/music/tuning';
   import ChordDialog from './ChordDialog.svelte';
@@ -17,12 +17,18 @@
     shift: number;
     /** Factor for the font size. */
     scale: number;
+    /** Leaves out the chords and everything else that is not sung. */
+    lyricsOnly: boolean;
   }
 
-  let { content, kind, instrument, tuning, shift, scale }: Props = $props();
+  let { content, kind, instrument, tuning, shift, scale, lyricsOnly }: Props = $props();
   /** Chord whose diagram is open. */
   let shown = $state<string>();
-  const lines = $derived(kind === 'chords' ? transposeSheet(parseSheet(content), shift) : []);
+  const lines = $derived.by(() => {
+    if (kind !== 'chords') return [];
+    const sheet = parseSheet(content);
+    return lyricsOnly ? plainLyrics(sheet) : transposeSheet(sheet, shift);
+  });
 </script>
 
 {#if kind === 'tab'}

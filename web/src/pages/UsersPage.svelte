@@ -66,8 +66,9 @@
       {#each users as user (user.id)}
         <li>
           <div>
-            <strong>{user.name}</strong>
-            <span class="muted">{t.users.roles[user.role]}</span>
+            <strong>{user.displayName || user.name}</strong>
+            {#if user.displayName}<span class="muted">{t.account.loginName(user.name)}</span>{/if}
+            <span class="muted">{[t.users.roles[user.role], user.title && t.users.titles[user.title]].filter(Boolean).join(' · ')}</span>
           </div>
           {#if user.role !== 'admin'}
             <button class="button bare" onclick={() => reset(user)}>{t.users.reset}</button>

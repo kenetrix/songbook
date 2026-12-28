@@ -3,7 +3,7 @@
   import Icon from '../components/Icon.svelte';
   import MenuList, { type MenuItem } from '../components/MenuList.svelte';
   import OfflineStatus from '../components/OfflineStatus.svelte';
-  import ProfileName from '../components/ProfileName.svelte';
+  import Profile from '../components/Profile.svelte';
   import { getVersion } from '../lib/api/account';
   import { messageOf } from '../lib/api/client';
   import { t } from '../lib/i18n';
@@ -18,10 +18,12 @@
 
   const personal = $derived<MenuItem[]>([
     ...(session.isAdmin ? [] : [{ path: paths.requests, label: t.requests.memberTitle, icon: 'inbox' as const }]),
+    { path: paths.userName, label: t.account.name, icon: 'user', hint: session.user?.name },
     {
       path: paths.security, label: t.security.title, icon: 'shield',
       hint: session.user?.secondFactor ? undefined : t.security.recommendation,
     },
+    { path: paths.devices, label: t.security.devices, icon: 'devices' },
   ]);
   const admin = $derived<MenuItem[]>([
     { path: paths.requests, label: t.requests.adminTitle, icon: 'inbox', badge: requests.pendingCount },
@@ -49,7 +51,7 @@
 
 <main class="page">
   <h1>{t.account.title}</h1>
-  <ProfileName />
+  {#if session.user}<Profile user={session.user} />{/if}
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
   {#if !connection.offline}

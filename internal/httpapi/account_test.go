@@ -58,3 +58,19 @@ func TestChangeName(t *testing.T) {
 	a.want(a.do("POST", "/api/session", validLogin), http.StatusUnauthorized)
 	a.want(a.do("POST", "/api/session", `{"name":"ken","password":"`+password+`"}`), http.StatusOK)
 }
+
+func TestChangeProfile(t *testing.T) {
+	a := newAPI(t)
+	a.login()
+	for _, body := range []string{
+		`{"displayName":"` + strings.Repeat("x", 51) + `"}`,
+		`{"title":"king"}`,
+	} {
+		a.want(a.do("PUT", "/api/account/profile", body), http.StatusUnprocessableEntity)
+	}
+	a.want(a.do("PUT", "/api/account/profile", `{"displayName":" Ken M. ","title":"rockstar"}`), http.StatusOK)
+	a.wantInList("/api/session", `"displayName":"Ken M.","title":"rockstar"`, true)
+	a.want(a.do("POST", "/api/session", `{"name":"Ken M.","password":"`+password+`"}`), http.StatusUnauthorized) // only for others to see
+	a.want(a.do("PUT", "/api/account/profile", `{"displayName":"Boss","title":""}`), http.StatusOK)
+	a.wantInList("/api/session", `"displayName":"","title":""`, true) // the same as the name
+}

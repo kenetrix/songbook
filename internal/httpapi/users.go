@@ -11,12 +11,14 @@ import (
 // Counterpart in the frontend: web/src/lib/api/types.ts
 
 type userJSON struct {
-	ID           int64     `json:"id"`
-	Name         string    `json:"name"`
-	Role         auth.Role `json:"role"`
-	CreatedAt    time.Time `json:"createdAt"`
-	SecondFactor bool      `json:"secondFactor"`
-	Linked       bool      `json:"linked"`
+	ID           int64      `json:"id"`
+	Name         string     `json:"name"`
+	DisplayName  string     `json:"displayName"`
+	Title        auth.Title `json:"title"`
+	Role         auth.Role  `json:"role"`
+	CreatedAt    time.Time  `json:"createdAt"`
+	SecondFactor bool       `json:"secondFactor"`
+	Linked       bool       `json:"linked"`
 }
 
 type linkJSON struct {

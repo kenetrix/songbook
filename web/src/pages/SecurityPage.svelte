@@ -1,5 +1,4 @@
 <script lang="ts">
-  import DeviceList from '../components/DeviceList.svelte';
   import PageBar from '../components/PageBar.svelte';
   import PasswordForm from '../components/PasswordForm.svelte';
   import SecondFactorForm from '../components/SecondFactorForm.svelte';
@@ -9,7 +8,6 @@
   import { t } from '../lib/i18n';
   import { paths } from '../lib/state/router.svelte';
 
-  let devices: DeviceList;
   let sso = $state.raw<SsoInfo>();
   let error = $state('');
 
@@ -32,12 +30,8 @@
     <SecondFactorForm />
   </section>
   <section>
-    <h2>{t.security.devices}</h2>
-    <DeviceList bind:this={devices} />
-  </section>
-  <section>
     <h2>{t.security.passwordTitle}</h2>
-    <PasswordForm onchanged={() => devices.reload()} />
+    <PasswordForm />
   </section>
 </main>
 

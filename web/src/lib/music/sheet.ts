@@ -150,3 +150,29 @@ function lyrics(pieces: Piece[]): Line {
     hasText: pieces.some((p) => p.text.trim() !== ''),
   };
 }
+
+/** The lyrics alone, without chords, tabs, comments and parts that are not sung. */
+export function plainLyrics(lines: Line[]): Line[] {
+  const output: Line[] = [];
+  /** Shown as soon as lyrics follow. */
+  let section: Line | undefined;
+  let gap = false;
+  for (const line of lines) {
+    if (line.type === 'section') {
+      section = line;
+      gap = true;
+    } else if (line.type === 'empty') {
+      gap = true;
+    } else if (line.type === 'lyrics' && /\p{L}/u.test(textOf(line.words))) {
+      if (gap && output.length) output.push({ type: 'empty' });
+      if (section) output.push(section);
+      section = undefined;
+      gap = false;
+      // Text below chords may contain extra spaces to make room for them.
+      output.push(lyrics([{ chord: '', text: textOf(line.words).trim().replace(/\s+/g, ' ') }]));
+    }
+  }
+  return output;
+}
+
+const textOf = (words: Word[]) => words.flat().map(({ text }) => text).join('');

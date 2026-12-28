@@ -17,14 +17,27 @@ const (
 	Member Role = "member"
 )
 
+// Title is a playful description that users choose for themselves. It may be empty.
+// The frontend has the texts: web/src/lib/i18n/de.ts
+type Title string
+
+var titles = []Title{
+	"rockstar", "newbie", "shy", "campfireHero", "keyWizard",
+	"stringAcrobat", "headbanger", "showerSinger", "virtuoso", "nightOwl",
+}
+
 const maxNameLength = 50
 
 // User is an account.
 type User struct {
-	ID        int64
-	Name      string
-	Role      Role
-	CreatedAt time.Time
+	ID int64
+	// Name is for logging in and unique.
+	Name string
+	// DisplayName is what others see. It is empty if that is the name.
+	DisplayName string
+	Title       Title
+	Role        Role
+	CreatedAt   time.Time
 	// SecondFactor reports whether logging in needs a code as well.
 	SecondFactor bool
 	// Linked reports whether the user can log in through the external provider.

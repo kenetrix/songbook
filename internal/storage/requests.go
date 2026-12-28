@@ -17,7 +17,7 @@ func (r *Songs) RequestsBy(ctx context.Context, userID int64) ([]song.Request, e
 
 func (r *Songs) requests(ctx context.Context, condition string, args ...any) ([]song.Request, error) {
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT s.id, s.title, s.artist, s.status, s.review_note, COALESCE(u.name, ''), s.created_at
+		SELECT s.id, s.title, s.artist, s.status, s.review_note, COALESCE(NULLIF(u.display_name, ''), u.name, ''), s.created_at
 		FROM songs s LEFT JOIN users u ON u.id = s.requested_by `+condition, args...)
 	if err != nil {
 		return nil, err

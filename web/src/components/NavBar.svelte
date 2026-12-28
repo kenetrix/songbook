@@ -22,7 +22,7 @@
   let { current }: { current: string } = $props();
 
   /** Pages below the account keep its tab highlighted. */
-  const active = $derived(['security', 'requests', 'users', 'update', 'sso'].includes(current) ? 'account' : current);
+  const active = $derived(['security', 'userName', 'devices', 'requests', 'users', 'update', 'sso'].includes(current) ? 'account' : current);
 
   let choosing = $state(false);
   let chooser = $state<HTMLButtonElement>();

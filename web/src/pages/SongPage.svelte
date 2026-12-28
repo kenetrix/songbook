@@ -4,11 +4,13 @@
   import Icon from '../components/Icon.svelte';
   import PageBar from '../components/PageBar.svelte';
   import PlayBar from '../components/PlayBar.svelte';
+  import TrackPicker from '../components/TrackPicker.svelte';
   import VersionPicker from '../components/VersionPicker.svelte';
   import { messageOf } from '../lib/api/client';
   import { reviewRequest } from '../lib/api/requests';
   import type { Instrument, Song } from '../lib/api/types';
   import { t } from '../lib/i18n';
+  import { hasTrack, playableVersionsOf, type VersionType } from '../lib/labels';
   import { openSong } from '../lib/library';
   import { transposeKey } from '../lib/music/transpose';
   import { formatTuning, parseTuning, stringNames, tuningName } from '../lib/music/tuning';
@@ -26,6 +28,7 @@
   let song = $state<Song>();
   let settings = $state.raw<SongPlaySettings>();
   let selected = $state(0);
+  let chosenType = $state<VersionType>();
   let error = $state('');
   let reviewNote = $state('');
   let busy = $state(false);
@@ -44,6 +47,13 @@
   const isRequest = $derived(song !== undefined && song.status !== 'published');
 
   const arrangement = $derived(song?.arrangements[selected]);
+  const versions = $derived(song ? playableVersionsOf(song.arrangements) : []);
+  const version = $derived.by(() => {
+    const matching = versions.filter((v) => hasTrack(v, selected));
+    // Songs open with their chords, not with the lyrics alone.
+    return matching.find((v) => v.type === chosenType) ?? matching.at(-1);
+  });
+  const lyricsOnly = $derived(version?.type === 'lyrics');
   // The same for all arrangements, so that the page does not jump when switching.
   const isWide = $derived(song?.arrangements.some((a) => a.kind === 'score' || a.kind === 'pages'));
   const play = $derived(arrangement && settings?.of(arrangement));
@@ -54,7 +64,7 @@
   /** Undefined for the usual one. */
   const tuning = $derived(storedTuning ? parseTuning(storedTuning) : undefined);
   const facts = $derived(
-    arrangement && play
+    arrangement && play && !lyricsOnly
       ? [
           key && t.song.key(key),
           play.capo && t.song.capo(play.capo),
@@ -138,15 +148,22 @@
     </div>
     {#if song.artist}<p class="muted">{song.artist}</p>{/if}
 
-    <VersionPicker arrangements={song.arrangements} bind:selected />
+    <VersionPicker
+      {versions} current={version} {selected}
+      onchoose={(type, position) => {
+        chosenType = type;
+        selected = position;
+      }}
+    />
+    {#if version}<TrackPicker {version} bind:selected />{/if}
 
     {#if facts}<p class="muted facts">{facts}</p>{/if}
-    {#if tuning}
+    {#if tuning && !lyricsOnly}
       <p class="tuning"><Icon name="tuningFork" />{t.tuning.label(tuningName(tuning), stringNames(tuning))}</p>
     {/if}
     <div class="content">
       <ArrangementView
-        {arrangement} empty={t.song.empty} shift={play?.shift} scale={fontSize.current}
+        {arrangement} {lyricsOnly} empty={t.song.empty} shift={play?.shift} scale={fontSize.current}
         ontuning={(pitches) => (fileTunings[arrangement.id] = formatTuning(pitches))}
       />
     </div>
@@ -161,7 +178,7 @@
     {#if song.note}<p class="note">{song.note}</p>{/if}
   {/if}
 </main>
-{#if arrangement && settings}<PlayBar {arrangement} {settings} />{/if}
+{#if arrangement && settings}<PlayBar {arrangement} {lyricsOnly} {settings} />{/if}
 
 <style>
   /* Room for the play bar, so that it never covers the last line. */

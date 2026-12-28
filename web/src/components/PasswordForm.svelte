@@ -4,9 +4,6 @@
   import { t } from '../lib/i18n';
   import { session } from '../lib/state/session.svelte';
 
-  /** Called after the password has changed, which logs out all other devices. */
-  let { onchanged }: { onchanged: () => void } = $props();
-
   let current = $state('');
   let password = $state('');
   let error = $state('');
@@ -22,7 +19,6 @@
       await changePassword(current, password);
       current = password = '';
       done = true;
-      onchanged();
     } catch (e) {
       error = messageOf(e);
     } finally {

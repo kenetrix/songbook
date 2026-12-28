@@ -50,6 +50,7 @@ func New(o Options) http.Handler {
 	private.HandleFunc("GET /api/session", s.handle(s.getSession))
 	private.HandleFunc("DELETE /api/session", s.handle(s.logout))
 	private.HandleFunc("PUT /api/account/name", s.handle(s.changeName))
+	private.HandleFunc("PUT /api/account/profile", s.handle(s.changeProfile))
 	private.HandleFunc("PUT /api/account/password", s.handle(s.changePassword))
 	private.HandleFunc("GET /api/account/sessions", s.handle(s.listSessions))
 	private.HandleFunc("DELETE /api/account/sessions", s.handle(s.endOtherSessions))

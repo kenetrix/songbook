@@ -3,6 +3,8 @@ package auth
 import (
 	"context"
 	"encoding/hex"
+	"slices"
+	"strings"
 
 	"songbook/internal/validation"
 )
@@ -34,7 +36,7 @@ func (s *Service) EndOtherSessions(ctx context.Context, userID int64, token stri
 	return s.repo.DeleteOtherSessions(ctx, userID, hashToken(token))
 }
 
-// ChangeName changes the name the user logs in with and others see.
+// ChangeName changes the name the user logs in with.
 func (s *Service) ChangeName(ctx context.Context, userID int64, name string) (User, error) {
 	name, err := cleanName(name)
 	if err != nil {
@@ -44,6 +46,24 @@ func (s *Service) ChangeName(ctx context.Context, userID int64, name string) (Us
 		return User{}, err
 	}
 	return s.repo.User(ctx, userID)
+}
+
+// ChangeProfile changes how others see the user. Both may be empty.
+func (s *Service) ChangeProfile(ctx context.Context, user User, displayName string, title Title) (User, error) {
+	displayName = strings.TrimSpace(displayName)
+	if displayName == user.Name {
+		displayName = "" // so that it keeps following the name
+	}
+	if err := validation.MaxLength("displayName", displayName, maxNameLength); err != nil {
+		return User{}, err
+	}
+	if title != "" && !slices.Contains(titles, title) {
+		return User{}, validation.New("userTitle", validation.UnknownValue)
+	}
+	if err := s.repo.SetProfile(ctx, user.ID, displayName, title); err != nil {
+		return User{}, err
+	}
+	return s.repo.User(ctx, user.ID)
 }
 
 // ChangePassword replaces the password and logs out all other devices.

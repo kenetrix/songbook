@@ -21,6 +21,7 @@ export interface SecondFactorProposal {
 
 /** Changes the name used for logging in and shown to others. */
 export const changeName = (name: string) => request<User>('PUT', '/account/name', { name });
+export const changeProfile = (profile: Pick<User, 'displayName' | 'title'>) => request<User>('PUT', '/account/profile', profile);
 export const changePassword = (current: string, password: string) =>
   request('PUT', '/account/password', { current, password });
 

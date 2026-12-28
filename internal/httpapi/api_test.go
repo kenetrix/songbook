@@ -111,7 +111,7 @@ func (a *api) invite(name string) *api {
 var memberRoutes = []string{
 	"GET /api/session", "DELETE /api/session", "GET /api/songs", "GET /api/favorites", "GET /api/tags", "GET /api/version", "GET /api/songs/1", "PUT /api/songs/1/favorite",
 	"PUT /api/songs/1/arrangements/1/play-settings", "POST /api/files", "GET /api/files/1",
-	"PUT /api/account/name", "PUT /api/account/password", "GET /api/account/sessions", "DELETE /api/account/sessions", "DELETE /api/account/sessions/ab",
+	"PUT /api/account/name", "PUT /api/account/profile", "PUT /api/account/password", "GET /api/account/sessions", "DELETE /api/account/sessions", "DELETE /api/account/sessions/ab",
 	"POST /api/account/second-factor/proposal", "PUT /api/account/second-factor", "DELETE /api/account/second-factor", "POST /api/account/sso", "DELETE /api/account/sso",
 	"GET /api/requests", "POST /api/requests", "DELETE /api/requests/1", "GET /api/unknown",
 }

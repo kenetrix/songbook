@@ -11,6 +11,8 @@ export type Route =
   | { page: 'instrument'; instrument: InstrumentName }
   | { page: 'account' }
   | { page: 'security' }
+  | { page: 'userName' }
+  | { page: 'devices' }
   | { page: 'new' }
   | { page: 'requests' }
   | { page: 'users' }
@@ -25,6 +27,8 @@ export const paths = {
   instrument: (name: InstrumentName) => `#/instrument/${name}`,
   account: '#/account',
   security: '#/account/security',
+  userName: '#/account/name',
+  devices: '#/account/devices',
   new: '#/new',
   requests: '#/requests',
   users: '#/users',
@@ -44,6 +48,8 @@ export function parseRoute(hash: string): Route {
   if (instrument) return { page: 'instrument', instrument };
   if (hash === paths.account) return { page: 'account' };
   if (hash === paths.security) return { page: 'security' };
+  if (hash === paths.userName) return { page: 'userName' };
+  if (hash === paths.devices) return { page: 'devices' };
   if (hash === paths.new) return { page: 'new' };
   if (hash === paths.requests) return { page: 'requests' };
   if (hash === paths.users) return { page: 'users' };

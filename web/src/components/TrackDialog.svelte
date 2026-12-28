@@ -45,6 +45,9 @@
     return instrument === 'guitar' && style ? t.score.styles[style].purpose : '';
   }
   const chosen = $derived(rows.filter((row) => row.chosen));
+  const guitars = $derived(rows.filter((row) => row.instrument === 'guitar'));
+  const pianos = $derived(rows.filter((row) => row.instrument === 'piano'));
+  const chosenIn = (members: typeof rows) => members.filter((row) => row.chosen).length;
   const count = $derived(chosen.length + (withChords ? 1 : 0));
 
   function submit(event: SubmitEvent) {
@@ -54,6 +57,60 @@
     if (count) onchoose($state.snapshot(ordered), withChords ? { lyrics, melody } : undefined);
   }
 </script>
+
+{#snippet group(title: string, hint: string, members: typeof rows)}
+  {#if members.length}
+    <section>
+      <h3>{title}</h3>
+      <p class="muted">{hint}</p>
+      <ul>
+        {#each members as row (row.index)}
+          <li>
+            <label class="pick">
+              <input type="checkbox" bind:checked={row.chosen} />
+              <span>
+                <strong>{t.score.trackNamed(row.index + 1, tracks.find((track) => track.index === row.index)!.name)}</strong>
+                <span class="role">
+                  {row.index === melody
+                    ? t.score.roles.melody
+                    : row.instrument === 'guitar' && row.style ? t.score.styles[row.style].name : t.score.roles[row.instrument]}
+                  {#if row.index === recommended}<span class="badge">{t.score.recommended}</span>{/if}
+                </span>
+                {#if purpose(row)}<span>{purpose(row)}</span>{/if}
+                <span class="muted">{t.score.trackFacts(row.notes, row.firstBar, row.lastBar)}</span>
+              </span>
+            </label>
+            <button
+              type="button" class="button preview" aria-expanded={previewed === row.index}
+              onclick={() => (previewed = previewed === row.index ? undefined : row.index)}
+            >
+              {previewed === row.index ? t.score.hidePreview : t.score.showPreview}
+            </button>
+            {#if previewed === row.index}
+              <ScoreView
+                source={data} track={row.index} instrument={row.instrument} scale={0.9}
+                bars={{ first: row.firstBar, count: PREVIEW_BARS }}
+              />
+            {/if}
+            {#if row.chosen}
+              <div class="fields">
+                <label>{t.score.trackName} <input bind:value={row.name} maxlength="200" /></label>
+                <label>
+                  {t.editor.instrument}
+                  <select bind:value={row.instrument}>
+                    {#each Object.entries(t.instruments) as [value, label] (value)}
+                      <option value={value as Instrument}>{label}</option>
+                    {/each}
+                  </select>
+                </label>
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
+{/snippet}
 
 <dialog
   class="modal"
@@ -72,9 +129,10 @@
         {allChosen ? t.score.chooseNone : t.score.chooseAll}
       </button>
     </div>
-    <ul>
+    <div class="list">
       {#if hasChords}
-        <li>
+        <section>
+          <h3>{t.editor.version('chords')}</h3>
           <label class="pick">
             <input type="checkbox" bind:checked={withChords} />
             <span>
@@ -87,65 +145,29 @@
               <LyricsFields bind:lyrics bind:melody {tracks} written={writtenLyrics !== '' && lyrics.trim() !== ''} />
             </div>
           {/if}
-        </li>
+        </section>
       {/if}
-      {#each rows as row (row.index)}
-        <li>
-          <label class="pick">
-            <input type="checkbox" bind:checked={row.chosen} />
-            <span>
-              <strong>{t.score.trackNamed(row.index + 1, tracks.find((track) => track.index === row.index)!.name)}</strong>
-              <span class="role">
-                {row.index === melody
-                  ? t.score.roles.melody
-                  : row.instrument === 'guitar' && row.style ? t.score.styles[row.style].name : t.score.roles[row.instrument]}
-                {#if row.index === recommended}<span class="badge">{t.score.recommended}</span>{/if}
-              </span>
-              {#if purpose(row)}<span>{purpose(row)}</span>{/if}
-              <span class="muted">{t.score.trackFacts(row.notes, row.firstBar, row.lastBar)}</span>
-            </span>
-          </label>
-          <button
-            type="button" class="button preview" aria-expanded={previewed === row.index}
-            onclick={() => (previewed = previewed === row.index ? undefined : row.index)}
-          >
-            {previewed === row.index ? t.score.hidePreview : t.score.showPreview}
-          </button>
-          {#if previewed === row.index}
-            <ScoreView
-              source={data} track={row.index} instrument={row.instrument} scale={0.9}
-              bars={{ first: row.firstBar, count: PREVIEW_BARS }}
-            />
-          {/if}
-          {#if row.chosen}
-            <div class="fields">
-              <label>{row.instrument === 'guitar' ? t.score.trackName : t.editor.arrangementName} <input bind:value={row.name} maxlength="200" /></label>
-              <label>
-                {t.editor.instrument}
-                <select bind:value={row.instrument}>
-                  {#each Object.entries(t.instruments) as [value, label] (value)}
-                    <option value={value as Instrument}>{label}</option>
-                  {/each}
-                </select>
-              </label>
-            </div>
-          {/if}
-        </li>
-      {/each}
-    </ul>
+      {@render group(t.editor.version('tab'), t.score.tabVersionHint, guitars)}
+      {@render group(t.editor.version('notes'), t.score.notesVersionHint, pianos)}
+    </div>
+    <p role="status">{t.score.summary(withChords, lyrics.trim() !== '', chosenIn(guitars), chosenIn(pianos))}</p>
     <div class="actions">
       <button type="button" class="button" onclick={oncancel}>{t.cancel}</button>
-      <button class="button primary" disabled={count === 0}>{t.score.addTracks(count)}</button>
+      <button class="button primary" disabled={count === 0}>{t.score.addTracks}</button>
     </div>
   </form>
 </dialog>
 
 <style>
   dialog { width: min(34rem, 100% - 2rem); }
-  form { display: grid; grid-template-rows: auto auto auto 1fr auto; gap: 0.75rem; max-height: min(44rem, 85dvh); padding: 1.25rem; }
+  form { display: grid; grid-template-rows: auto auto auto 1fr auto auto; gap: 0.75rem; max-height: min(44rem, 85dvh); padding: 1.25rem; }
   h2 { font-size: 1.125rem; }
   p { font-size: 0.875rem; }
-  ul { list-style: none; margin: 0; padding: 0; overflow-y: auto; border-block: 1px solid var(--line); }
+  h3 { font-size: 1rem; }
+  .list { overflow-y: auto; border-block: 1px solid var(--line); }
+  section { padding: 0.875rem 0 0.25rem; }
+  section + section { border-top: 1px solid var(--line); }
+  ul { list-style: none; margin: 0; padding: 0; }
   li + li { border-top: 1px solid var(--line); }
   .pick { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0.5rem 0.25rem; color: inherit; cursor: pointer; }
   .pick input { width: 1.375rem; min-height: 1.375rem; flex: none; accent-color: var(--mark); }

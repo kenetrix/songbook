@@ -4,7 +4,7 @@ Stand: 28.12.2026 · Entwurf 1 · Grundlage: [ANFORDERUNGEN.md](ANFORDERUNGEN.md
 
 ## Datenmodell
 
-Ein **Song** ist das Stück selbst. Eine **Version** ist das, was du spielst, z. B. „Akkorde“ oder „Klaviernoten“. So bleibt ein Stück ein einziger Eintrag, auch wenn du es auf beiden Instrumenten spielst.
+Ein **Song** ist das Stück selbst. Eine **Version** ist das, was du spielst. Davon gibt es feste: **Songtext**, **Akkorde** (mit Songtext) und **Tab** (Gitarre) oder **Noten** (Klavier). Dazu kommt das **Notenblatt** für PDFs und Fotos. So bleibt ein Stück ein einziger Eintrag, auch wenn du es auf beiden Instrumenten spielst.
 
 ### Song
 | Feld | Bedeutung |
@@ -88,7 +88,7 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 - **Tonhöhe** ändert, wie hoch der Song klingt. **Capo** ändert nur die Griffe, der Klang bleibt gleich. Beides gibt es für Text mit Akkorden, Capo nur bei Gitarre. Tabs und Noten lassen sich nicht transponieren.
 - **Stimmung:** Weicht sie vom Standard ab, steht sie auffällig über Tabs und Akkorden. Die Griffbilder werden für diese Stimmung berechnet und nennen die Saiten.
 - Akkord antippen öffnet unten das Griffbild bzw. die Klaviertasten.
-- Bei mehreren Versionen steht oben ein Umschalter. Alle Gitarrenspuren einer Datei bilden zusammen die Version „Tab“; darunter wählt man die Spur.
+- Bei mehreren Versionen steht oben ein Umschalter: Songtext, Akkorde, Tab, Noten, Notenblatt. Jede gibt es höchstens einmal. Enthält eine mehrere Spuren (oder Varianten der Akkorde), wählt man sie darunter. Songs öffnen mit den Akkorden. Der Songtext entsteht aus den Akkorden und wird nicht eigens gespeichert.
 - Das Instrument bestimmt die Ansicht importierter Dateien: Gitarre zeigt Tabs, Klavier Noten. Einen Umschalter gibt es nicht.
 - Getippte Songs zeigen bei beiden Instrumenten Text mit Akkorden, beim Klavier mit Tastenbild statt Griffbild. Text-Tabs gibt es nur für Gitarre.
 - Notensystem: Zeilen brechen passend zur Bildschirmbreite um, Querformat zeigt mehr Takte.
@@ -97,14 +97,14 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 - **Instrument:** Ein Tipp auf den Tab öffnet vier runde Knöpfe: Gitarre, Bass, Klavier, Metronom. Die ersten drei öffnen das passende Stimmgerät. Beim Verlassen gehen Mikrofon und Klick aus.
   - Stimmgerät: füllt genau einen Bildschirm, alles wächst bis zu einer natürlichen Größe mit; unten links die Stimmung, rechts daneben der Startknopf; Rundskala mit Zeiger, Farbe je nach Abweichung, gestimmte Saiten bekommen einen Haken; erkennt die Saite selbst, je drei Stimmungen für Gitarre und Bass und „Alle Töne“; beim Klavier zeigt eine Tastatur den erkannten Ton; Kammerton 440 Hz.
   - Metronom: schwingendes Pendel und nummerierte Schläge; 30 bis 240 Schläge/Min., 2 bis 6 Schläge pro Takt, Tempo durch Tippen.
-- **Bearbeiten:** Abbrechen und Speichern liegen immer sichtbar am unteren Rand; am Handy Umschalter Text/Vorschau, am PC beides nebeneinander. Hat eine Version nur Akkorde, lässt sich der Songtext nachträglich einfügen.
-- **Import:** Die App beschreibt jede Spur (Akkordgitarre, Zupfgitarre, Sologitarre, Bass, Klavier, Gesang), empfiehlt eine und zeigt auf Wunsch die ersten Takte. Alle Gitarrenspuren sind vorausgewählt, die empfohlene öffnet sich zuerst. Weitere Spuren lassen sich später beim Bearbeiten aus derselben Datei holen.
+- **Bearbeiten:** Oben steht die Version, darunter in einem Rahmen die gewählte Spur. Beide lassen sich getrennt entfernen. Eine Art muss man nicht wählen: „Akkorde eintippen“ und „Tab eintippen“ legen sie fest. Abbrechen und Speichern liegen immer sichtbar am unteren Rand; am Handy Umschalter Text/Vorschau, am PC beides nebeneinander. Hat eine Version nur Akkorde, lässt sich der Songtext nachträglich einfügen.
+- **Import:** Die App beschreibt jede Spur (Akkordgitarre, Zupfgitarre, Sologitarre, Bass, Klavier, Gesang), empfiehlt eine und zeigt auf Wunsch die ersten Takte. Der Dialog ist nach den Versionen gegliedert, die entstehen: „Akkorde“, „Tab“ mit allen Gitarrenspuren, „Noten“ mit allen Klavierspuren. Alle Gitarrenspuren sind vorausgewählt, die empfohlene öffnet sich zuerst. Weitere Spuren lassen sich später beim Bearbeiten aus derselben Datei holen.
   Ablauf: Datei wählen, erkannte Angaben prüfen, auf Wunsch Songtext einfügen (die App setzt die Akkorde darüber), speichern. Stehen Text und Akkorde schon in der Datei, übernimmt die App sie. ChordPro- und Textdateien füllen Titel, Künstler, Tonart, Tempo und Capo aus.
 - **Notenblätter:** Fotos aufnehmen oder PDFs wählen, Seiten sortieren, ergänzen, entfernen; höchstens 50 Seiten je Version.
 - **Anfragen:** Mitglieder sehen ihre eigenen mit Status, der Admin alle offenen. Die Zahl offener Anfragen steht beim Admin am Tab „Konto“.
 - **Nutzer (nur Admin):** einladen, Passwort zurücksetzen, löschen.
 - **Einladung:** Name und Passwort wählen, danach direkt angemeldet.
-- **Konto:** eigene Anfragen (Mitglieder), Design hell/dunkel, Export, Abmelden und die Seite **Sicherheit** mit zweitem Faktor, Geräten und Passwort. Den eigenen Namen ändert jeder oben mit dem Stift; er ist Anmelde- und Anzeigename zugleich. Unter **Sicherheit** lässt sich das Konto mit Pocket ID verknüpfen. Admins haben hier zusätzlich die Sektion **Admin** mit Anfragen, Nutzern, Single Sign-on und Update. Unten steht für alle die installierte Version.
+- **Konto:** eigene Anfragen (Mitglieder), Design hell/dunkel, Export, Abmelden und die Seiten **Benutzername** (zum Anmelden), **Sicherheit** mit zweitem Faktor und Passwort und **Angemeldete Geräte**. Oben stehen Anzeigename, Rolle und ein Titel zum Spaß aus einer Auswahl von zehn (z. B. „Rockstar“); ein Tipp auf den Anzeigenamen macht ihn an Ort und Stelle änderbar (so sehen einen andere; leer gilt der Benutzername). Unter **Sicherheit** lässt sich das Konto mit Pocket ID verknüpfen. Admins haben hier zusätzlich die Sektion **Admin** mit Anfragen, Nutzern, Single Sign-on und Update. Unten steht für alle die installierte Version.
 - **Zurück:** Songs und Unterseiten haben oben eine feste Leiste mit Pfeil. Von einem Song geht es an dieselbe Stelle der Liste zurück, Suche und Filter bleiben erhalten.
 - **Login:** Name und Passwort, danach bei Bedarf der Code. Ist Single Sign-on eingerichtet, gibt es zusätzlich den Knopf „Mit Pocket ID anmelden“.
 

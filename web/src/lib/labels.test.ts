@@ -1,32 +1,37 @@
 import { expect, test } from 'vitest';
-import { arrangementLabels, versionsOf } from './labels';
+import { playableVersionsOf, versionsOf, type Version } from './labels';
 
-const chords = { name: '', instrument: 'guitar', kind: 'chords', fileId: 0, track: 0 } as const;
-const tab = { ...chords, kind: 'score', fileId: 7 } as const;
+const chords = { name: '', instrument: 'guitar', kind: 'chords', track: 0, content: '[Am]Hello [G]world' } as const;
+const track = { ...chords, kind: 'score', content: '' } as const;
+const types = (versions: Version[]) => versions.map(({ type }) => type);
 
-test('numbers only equal labels', () => {
-  expect(arrangementLabels([chords, { ...chords, name: 'Solo' }, chords])).toEqual(['Gitarre 1', 'Solo', 'Gitarre 2']);
-  expect(arrangementLabels([chords, { ...chords, kind: 'tab' }])).toEqual(['Gitarre', 'Tab']);
-  expect(arrangementLabels([tab, { ...tab, name: 'Solo' }, { ...tab, name: 'Tab' }])).toEqual(['Tab 1', 'Tab: Solo', 'Tab 2']);
-});
-
-test('the guitar tracks of a file are one version', () => {
+test('there is one version of each type', () => {
   const versions = versionsOf([
-    { ...chords, name: 'Akkorde' },
-    { ...tab, name: 'Rhythmus', track: 1 },
-    { ...tab, name: 'Klavier', instrument: 'piano', track: 2 },
-    { ...tab, track: 3 },
-    { ...tab, name: 'Rhythmus', track: 4 },
+    { ...track, name: 'Rhythmus', track: 1 },
+    { ...track, instrument: 'piano', track: 2 },
+    chords,
+    { ...track, track: 3 },
+    { ...chords, kind: 'tab', name: 'Rhythmus' },
+    { ...chords, kind: 'pages' },
   ]);
-  expect(versions.map(({ label }) => label)).toEqual(['Akkorde', 'Tab', 'Klavier']);
+  expect(types(versions)).toEqual(['chords', 'tab', 'notes', 'pages']);
   expect(versions[1]!.tracks).toEqual([
-    { index: 1, label: 'Rhythmus 1' },
+    { index: 0, label: 'Rhythmus 1' },
     { index: 3, label: 'Spur 4' },
     { index: 4, label: 'Rhythmus 2' },
   ]);
 });
 
-test('several files are told apart', () => {
-  expect(versionsOf([tab, { ...tab, fileId: 8 }]).map(({ label }) => label)).toEqual(['Tab 1', 'Tab 2']);
-  expect(versionsOf([{ ...tab, name: 'Solo' }]).map(({ label }) => label)).toEqual(['Tab']);
+test('chords with lyrics can be read as lyrics alone', () => {
+  const playable = (content: string) => types(playableVersionsOf([{ ...chords, content }]));
+  expect(playable('[Am]Hello [G]world')).toEqual(['lyrics', 'chords']);
+  expect(playable('Hello world')).toEqual(['lyrics']);
+  expect(playable('[Intro]\nAm G C')).toEqual(['chords']);
+  expect(playable('')).toEqual(['chords']);
+});
+
+test('variants of the chords are told apart', () => {
+  const [lyrics, both] = playableVersionsOf([{ ...chords, name: 'Einfach' }, { ...chords, content: 'Am G' }, chords]);
+  expect(lyrics!.tracks.map(({ index }) => index)).toEqual([0, 2]);
+  expect(both!.tracks.map(({ label }) => label)).toEqual(['Einfach', 'Gitarre 1', 'Gitarre 2']);
 });

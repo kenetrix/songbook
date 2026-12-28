@@ -25,7 +25,7 @@ func (r *Auth) HasUsers(ctx context.Context) (exists bool, err error) {
 
 // userColumns are what scanUser reads first. Only links to the provider that is
 // currently set up count.
-const userColumns = `u.id, u.name, u.role, u.created_at, u.totp_secret IS NOT NULL,
+const userColumns = `u.id, u.name, u.display_name, u.title, u.role, u.created_at, u.totp_secret IS NOT NULL,
 	COALESCE(u.sso_issuer = (SELECT issuer FROM sso_settings), 0)`
 
 func (r *Auth) UserByName(ctx context.Context, name string) (auth.User, auth.Secrets, error) {
@@ -82,6 +82,11 @@ func (r *Auth) SetName(ctx context.Context, userID int64, name string) error {
 		_, err := tx.ExecContext(ctx, `UPDATE users SET name = ? WHERE id = ?`, name, userID)
 		return err
 	})
+}
+
+func (r *Auth) SetProfile(ctx context.Context, userID int64, displayName string, title auth.Title) error {
+	_, err := r.db.ExecContext(ctx, `UPDATE users SET display_name = ?, title = ? WHERE id = ?`, displayName, title, userID)
+	return err
 }
 
 func (r *Auth) SetPasswordHash(ctx context.Context, userID int64, hash string, keep auth.TokenHash) error {
@@ -259,7 +264,7 @@ func (r *Auth) DeleteExpired(ctx context.Context, now time.Time) error {
 func scanUser(row interface{ Scan(...any) error }, extra ...any) (auth.User, error) {
 	var u auth.User
 	var created int64
-	err := row.Scan(append([]any{&u.ID, &u.Name, &u.Role, &created, &u.SecondFactor, &u.Linked}, extra...)...)
+	err := row.Scan(append([]any{&u.ID, &u.Name, &u.DisplayName, &u.Title, &u.Role, &created, &u.SecondFactor, &u.Linked}, extra...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return auth.User{}, auth.ErrUserNotFound
 	}

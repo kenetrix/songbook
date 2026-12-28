@@ -3,6 +3,8 @@ package httpapi
 import (
 	"net/http"
 	"time"
+
+	"songbook/internal/auth"
 )
 
 // Counterpart in the frontend: web/src/lib/api/account.ts
@@ -29,6 +31,21 @@ func (s *server) changeName(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	s.log.Info("name changed", "user", before.Name, "name", user.Name)
+	return s.writeJSON(w, http.StatusOK, userJSON(user))
+}
+
+func (s *server) changeProfile(w http.ResponseWriter, r *http.Request) error {
+	var in struct {
+		DisplayName string     `json:"displayName"`
+		Title       auth.Title `json:"title"`
+	}
+	if err := readJSON(w, r, &in); err != nil {
+		return err
+	}
+	user, err := s.auth.ChangeProfile(r.Context(), currentUser(r), in.DisplayName, in.Title)
+	if err != nil {
+		return err
+	}
 	return s.writeJSON(w, http.StatusOK, userJSON(user))
 }
 

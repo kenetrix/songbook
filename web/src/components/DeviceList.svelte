@@ -9,7 +9,7 @@
 
   const nameOf = (device: Device) => deviceName(device.userAgent) || t.security.unknownDevice;
 
-  export async function reload() {
+  async function reload() {
     try {
       devices = await listDevices();
       error = '';

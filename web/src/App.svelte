@@ -7,6 +7,7 @@
   import { router, type Route } from './lib/state/router.svelte';
   import { session } from './lib/state/session.svelte';
   import AccountPage from './pages/AccountPage.svelte';
+  import DevicesPage from './pages/DevicesPage.svelte';
   import EditPage from './pages/EditPage.svelte';
   import InstrumentPage from './pages/InstrumentPage.svelte';
   import InvitePage from './pages/InvitePage.svelte';
@@ -17,6 +18,7 @@
   import SongPage from './pages/SongPage.svelte';
   import SsoPage from './pages/SsoPage.svelte';
   import UpdatePage from './pages/UpdatePage.svelte';
+  import UserNamePage from './pages/UserNamePage.svelte';
   import UsersPage from './pages/UsersPage.svelte';
 
   const adminPages: Route['page'][] = ['users', 'update', 'sso', 'edit'];
@@ -24,7 +26,7 @@
   const route = $derived<Route>(
     adminPages.includes(router.route.page) && !session.isAdmin ? { page: 'songs' } : router.route,
   );
-  const showNav = $derived(['songs', 'instrument', 'account', 'security', 'requests', 'users', 'update', 'sso'].includes(route.page));
+  const showNav = $derived(['songs', 'instrument', 'account', 'security', 'userName', 'devices', 'requests', 'users', 'update', 'sso'].includes(route.page));
 
   /** The tuners use exactly the height of the screen. */
   const fillsScreen = $derived(route.page === 'instrument' && route.instrument !== 'metronome');
@@ -58,6 +60,10 @@
       <AccountPage />
     {:else if route.page === 'security'}
       <SecurityPage />
+    {:else if route.page === 'userName'}
+      <UserNamePage />
+    {:else if route.page === 'devices'}
+      <DevicesPage />
     {:else if route.page === 'requests'}
       <RequestsPage />
     {:else if route.page === 'users'}

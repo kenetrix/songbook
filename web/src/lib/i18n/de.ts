@@ -1,17 +1,22 @@
 import type { ErrorDetails } from '../api/client';
-import type { Instrument, Kind } from '../api/types';
+import type { Instrument, UserTitle } from '../api/types';
+import type { VersionType } from '../labels';
 import type { GuitarTuning } from '../music/tuning';
 
 /** German texts of the user interface. */
 
 const instruments: Record<Instrument, string> = { guitar: 'Gitarre', piano: 'Klavier' };
-const kinds: Record<Kind, string> = { chords: 'Akkorde', tab: 'Tab', score: 'Noten', pages: 'Notenblatt' };
+const versions: Record<VersionType, string> = { lyrics: 'Songtext', chords: 'Akkorde', tab: 'Tab', notes: 'Noten', pages: 'Notenblatt' };
+/** Tabs and notes come from the tracks of a recording, the others are written down in several ways. */
+const trackOf = (type: VersionType) => (type === 'tab' || type === 'notes' ? 'Spur' : 'Variante');
 
 const fields: Record<string, string> = {
   title: 'Titel',
   artist: 'Künstler',
   note: 'Notiz',
   name: 'Name',
+  displayName: 'Anzeigename',
+  userTitle: 'Titel',
   key: 'Tonart',
   content: 'Inhalt',
   tempo: 'Tempo',
@@ -74,7 +79,7 @@ const errors: Record<string, (e: ErrorDetails) => string> = {
 export const de = {
   appName: 'Songbook',
   instruments,
-  kinds,
+  versions,
   error: (e: ErrorDetails) =>
     errors[e.code]?.(e) ?? 'Etwas ist schiefgegangen. Bitte versuche es noch einmal.',
   retry: 'Erneut versuchen',
@@ -176,11 +181,8 @@ export const de = {
   song: {
     edit: 'Bearbeiten',
     favorite: (title: string) => `${title} als Favorit`,
-    arrangements: 'Version',
-    tab: 'Tab',
-    tabTrack: (name: string) => `Tab: ${name}`,
-    track: 'Spur',
-    pagesLabel: (instrument: string) => `${instrument} Notenblatt`,
+    version: 'Version',
+    trackOf,
     key: (key: string) => `Tonart ${key}`,
     capo: (fret: number) => `Capo ${fret}`,
     tempo: (bpm: number) => `${bpm} Schläge/Min.`,
@@ -242,8 +244,21 @@ export const de = {
     noMoreTracks: 'Alle Spuren der Datei sind schon dabei.',
     trackName: 'Name der Spur',
     noTracks: 'Diese Datei enthält keine Spur mit Noten für Gitarre oder Klavier.',
-    chooseTracks: 'Spuren auswählen',
-    chooseTracksHint: 'Alle Gitarrenspuren kommen in die Version „Tab“. Dort wählst du beim Spielen die Spur aus.',
+    chooseTracks: 'Was möchtest du übernehmen?',
+    chooseTracksHint: 'Aus der Datei entstehen Versionen, zwischen denen du beim Spielen wechselst.',
+    tabVersionHint: 'Alle gewählten Gitarrenspuren kommen in diese eine Version.',
+    notesVersionHint: 'Alle gewählten Klavierspuren kommen in diese eine Version.',
+    /** Sums up what will be there after the import. */
+    summary: (chords: boolean, lyrics: boolean, tabTracks: number, noteTracks: number) => {
+      const count = (n: number) => `${n} ${n > 1 ? 'Spuren' : 'Spur'}`;
+      const parts = [
+        chords && lyrics && versions.lyrics,
+        chords && versions.chords,
+        tabTracks && `${versions.tab} mit ${count(tabTracks)}`,
+        noteTracks && `${versions.notes} mit ${count(noteTracks)}`,
+      ];
+      return parts.filter(Boolean).join(' · ') || 'Noch nichts ausgewählt';
+    },
     chooseAll: 'Alle Spuren auswählen',
     chooseNone: 'Keine Spur auswählen',
     recommended: 'Empfohlen',
@@ -269,7 +284,7 @@ export const de = {
     trackNamed: (number: number, name: string) => (name ? `Spur ${number}: ${name}` : `Spur ${number}`),
     roles: { melody: 'Gesangsmelodie', guitar: 'Gitarren-Tab', piano: 'Klaviernoten' },
     trackFacts: (notes: number, first: number, last: number) => `${notes} Noten, Takt ${first} bis ${last}`,
-    addTracks: (count: number) => `${count} übernehmen`,
+    addTracks: 'Übernehmen',
     source: (track: number) => `Spur ${track} der importierten Datei. Die Noten selbst lassen sich hier nicht bearbeiten.`,
     loading: 'Noten werden geladen …',
     failed: 'Die Noten lassen sich nicht darstellen.',
@@ -313,13 +328,24 @@ export const de = {
     addTag: (tag: string) => `Tag ${tag} hinzufügen`,
     removeTag: (tag: string) => `Tag ${tag} entfernen`,
     arrangements: 'Versionen',
-    arrangementsHint: 'Ein Song kann mehrere Versionen haben, z. B. für Gitarre, für Klavier oder eine leichtere zum Üben.',
+    arrangementsHint: 'Ein Song hat bis zu drei Versionen: Songtext, Akkorde und Tab oder Noten. PDFs und Fotos kommen als Notenblatt dazu.',
     addLyrics: 'Songtext einfügen',
     addLyricsHint: 'Die App setzt die vorhandenen Akkorde über den Text. Bitte prüfe das Ergebnis vor dem Speichern.',
     insertLyrics: 'Einfügen',
     replacesChords: 'Du hast Akkorde ergänzt oder entfernt. Sie werden durch die aus der importierten Datei ersetzt.',
-    addArrangement: 'Weitere Version',
-    removeArrangement: (label: string) => `„${label}“ entfernen`,
+    typeChords: 'Akkorde eintippen',
+    typeTab: 'Tab eintippen',
+    version: (type: VersionType) => `Version „${versions[type]}“`,
+    versionHints: {
+      lyrics: '',
+      chords: 'Akkorde mit Songtext. Den reinen Songtext zeigt die App daraus als eigene Version.',
+      tab: 'Alle Gitarrenspuren des Songs. Beim Spielen wählst du die Spur aus.',
+      notes: 'Alle Klavierspuren des Songs. Beim Spielen wählst du die Spur aus.',
+      pages: 'Seiten aus PDFs oder Fotos.',
+    } satisfies Record<VersionType, string>,
+    track: (type: VersionType, label: string) => `${trackOf(type)} „${label}“`,
+    removeVersion: (type: VersionType) => `Version „${versions[type]}“ entfernen`,
+    removeTrack: (type: VersionType) => `${trackOf(type)} entfernen`,
     deleteSong: 'Song löschen',
     backToSongs: 'Zu den Songs',
     confirmDiscard: {
@@ -327,9 +353,14 @@ export const de = {
       text: 'Deine Eingaben sind noch nicht gespeichert.',
       confirm: 'Verwerfen',
     },
-    confirmRemoveArrangement: (label: string) => ({
-      title: `Version „${label}“ entfernen?`,
+    confirmRemoveTrack: (type: VersionType, label: string) => ({
+      title: `${trackOf(type)} „${label}“ entfernen?`,
       text: 'Endgültig entfernt wird sie erst, wenn du den Song speicherst.',
+      confirm: 'Entfernen',
+    }),
+    confirmRemoveVersion: (type: VersionType) => ({
+      title: `Version „${versions[type]}“ entfernen?`,
+      text: 'Alles, was darin steht, geht verloren, sobald du den Song speicherst.',
       confirm: 'Entfernen',
     }),
     confirmDelete: (title: string) => ({
@@ -338,9 +369,8 @@ export const de = {
       confirm: 'Löschen',
     }),
     instrument: 'Instrument',
-    kind: 'Art',
-    arrangementName: 'Name der Version',
-    arrangementNamePlaceholder: 'z. B. Einfach',
+    name: 'Name',
+    namePlaceholder: 'z. B. Einfach',
     optional: 'optional',
     key: 'Tonart',
     keyPlaceholder: 'z. B. Am',
@@ -407,6 +437,10 @@ export const de = {
   users: {
     title: 'Nutzer',
     roles: { admin: 'Admin', member: 'Mitglied' },
+    titles: {
+      rockstar: 'Rockstar', newbie: 'Newbie', shy: 'Shy', campfireHero: 'Lagerfeuerheld', keyWizard: 'Tastenzauberer',
+      stringAcrobat: 'Saitenakrobat', headbanger: 'Headbanger', showerSinger: 'Duschsänger', virtuoso: 'Virtuose', nightOwl: 'Nachteule',
+    } satisfies Record<UserTitle, string>,
     invite: 'Einladen',
     inviteHint: 'Schicke diesen Link der Person. Er funktioniert einmal und wird nur jetzt angezeigt.',
     reset: 'Passwort zurücksetzen',
@@ -513,9 +547,14 @@ export const de = {
     deviceSection: 'Dieses Gerät',
     theme: 'Design',
     themes: { system: 'Automatisch', light: 'Hell', dark: 'Dunkel' },
-    name: 'Name',
-    changeName: 'Namen ändern',
-    nameHint: 'Mit diesem Namen meldest du dich auch an.',
+    displayName: 'Anzeigename',
+    name: 'Benutzername',
+    loginName: (name: string) => `Benutzername: ${name}`,
+    changeDisplayName: 'Anzeigenamen ändern',
+    userTitle: 'Titel',
+    noTitle: 'Titel wählen',
+    withoutTitle: 'Ohne Titel',
+    nameHint: 'Damit meldest du dich mit Passwort an.',
     saveName: 'Speichern',
     logout: 'Dieses Gerät abmelden',
     version: (version: string) => `Songbook ${version === 'dev' ? '(Entwicklungsversion)' : version}`,

@@ -1,19 +1,30 @@
 import type { Arrangement } from './api/types';
 import { t } from './i18n';
+import { parseSheet, plainLyrics } from './music/sheet';
 
-type Labeled = Pick<Arrangement, 'name' | 'instrument' | 'kind'>;
-type Groupable = Labeled & Pick<Arrangement, 'fileId' | 'track'>;
+/** What players choose from. A song has at most one version of each type. */
+export type VersionType = 'lyrics' | 'chords' | 'tab' | 'notes' | 'pages';
 
-const isTabFromFile = (a: Labeled) => a.kind === 'score' && a.instrument === 'guitar';
+export interface Version {
+  type: VersionType;
+  /** The arrangements behind it, by their position in the song. */
+  tracks: { index: number; label: string }[];
+}
 
-/** The arrangement's own name or a description based on instrument and kind. */
-function baseLabel(a: Labeled): string {
-  const name = a.name.trim();
-  const instrument = t.instruments[a.instrument];
-  if (isTabFromFile(a)) return name && name !== t.song.tab ? t.song.tabTrack(name) : t.song.tab;
-  if (name) return name;
-  if (a.kind === 'pages') return t.song.pagesLabel(instrument);
-  return a.kind === 'tab' ? t.song.tab : instrument;
+type Groupable = Pick<Arrangement, 'name' | 'instrument' | 'kind' | 'track'>;
+
+const typeOrder: VersionType[] = ['lyrics', 'chords', 'tab', 'notes', 'pages'];
+
+export const hasTrack = ({ tracks }: Version, position: number) => tracks.some(({ index }) => index === position);
+
+function typeOf({ kind, instrument }: Groupable): VersionType {
+  if (kind === 'score') return instrument === 'guitar' ? 'tab' : 'notes';
+  return kind;
+}
+
+/** The arrangement's own name or a description, to tell it apart within its version. */
+function trackLabel({ name, kind, track, instrument }: Groupable): string {
+  return name.trim() || (kind === 'score' ? t.score.trackNamed(track + 1, '') : t.instruments[instrument]);
 }
 
 /** Numbers equal labels to tell them apart. */
@@ -25,28 +36,26 @@ function numbered(labels: string[]): string[] {
   });
 }
 
-/** Labels for every single arrangement of a song. */
-export const arrangementLabels = (arrangements: Labeled[]): string[] => numbered(arrangements.map(baseLabel));
-
-/** What players choose from. The guitar tracks of one file form a single version. */
-export interface Version {
-  label: string;
-  /** The arrangements behind it, by their position in the song. */
-  tracks: { index: number; label: string }[];
+function group<A extends Groupable>(arrangements: A[], typesOf: (arrangement: A) => VersionType[]): Version[] {
+  const types = arrangements.map(typesOf);
+  return typeOrder.flatMap((type) => {
+    const indexes = [...arrangements.keys()].filter((i) => types[i]!.includes(type));
+    const labels = numbered(indexes.map((i) => trackLabel(arrangements[i]!)));
+    return indexes.length ? [{ type, tracks: indexes.map((index, i) => ({ index, label: labels[i]! })) }] : [];
+  });
 }
 
-export function versionsOf(arrangements: Groupable[]): Version[] {
-  const groups = new Map<string, number[]>();
-  arrangements.forEach((a, i) => {
-    const key = isTabFromFile(a) ? `file ${a.fileId}` : `single ${i}`;
-    groups.set(key, [...(groups.get(key) ?? []), i]);
-  });
-  const members = [...groups.values()];
-  const labels = numbered(
-    members.map(([first]) => (isTabFromFile(arrangements[first!]!) ? t.song.tab : baseLabel(arrangements[first!]!))),
-  );
-  return members.map((indexes, i) => {
-    const names = numbered(indexes.map((index) => arrangements[index]!.name.trim() || t.score.trackNamed(arrangements[index]!.track + 1, '')));
-    return { label: labels[i]!, tracks: indexes.map((index, j) => ({ index, label: names[j]! })) };
+/** The versions as they are stored and edited. */
+export const versionsOf = (arrangements: Groupable[]) => group(arrangements, (a) => [typeOf(a)]);
+
+/** The versions for playing. Chords with lyrics can also be read as lyrics alone. */
+export function playableVersionsOf(arrangements: (Groupable & Pick<Arrangement, 'content'>)[]): Version[] {
+  return group(arrangements, (a) => {
+    if (a.kind !== 'chords') return [typeOf(a)];
+    const lines = parseSheet(a.content);
+    const hasLyrics = plainLyrics(lines).length > 0;
+    const hasChords = lines.some((line) => line.type === 'lyrics' && line.hasChords);
+    const types: VersionType[] = hasLyrics ? ['lyrics'] : [];
+    return hasChords || !hasLyrics ? [...types, 'chords'] : types;
   });
 }
