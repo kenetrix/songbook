@@ -18,6 +18,8 @@
   import { lyricsSheet } from '../lib/music/lyrics';
   import type { ChordOptions, ScoreInfo, TrackInfo } from '../lib/music/score';
   import type { TextSong } from '../lib/music/textfile';
+  import { formatTuning, mainTuning } from '../lib/music/tuning';
+  import { instrumentsOf } from '../lib/tags';
   import { isPageFile, MAX_PAGES } from '../lib/pages';
   import { dialog } from '../lib/state/dialog.svelte';
   import { requests } from '../lib/state/requests.svelte';
@@ -28,7 +30,7 @@
   let { id }: { id?: number } = $props();
 
   const newArrangement = (): Arrangement => ({
-    id: 0, name: '', instrument: 'guitar', kind: 'chords', content: '', key: '', tempo: 0, capo: 0,
+    id: 0, name: '', instrument: 'guitar', kind: 'chords', content: '', key: '', tempo: 0, capo: 0, tuning: '',
     fileId: 0, track: 0, pages: [],
   });
 
@@ -245,12 +247,12 @@
     error = '';
     try {
       const fileId = tracks.length ? await uploadFile(file) : 0;
-      const added = tracks.map(({ name, instrument, capo, index }): Arrangement => ({
-        ...newArrangement(), kind: 'score', name, instrument, capo, fileId, track: index, tempo: score.tempo,
+      const added = tracks.map(({ name, instrument, capo, tuning, index }): Arrangement => ({
+        ...newArrangement(), kind: 'score', name, instrument, capo, tuning: formatTuning(tuning), fileId, track: index, tempo: score.tempo,
       }));
       // Chords come first, because the first arrangement is the one that opens.
       const chords = options
-        ? [{ ...newArrangement(), name: t.kinds.chords, content: chordText(score, options), tempo: score.tempo }]
+        ? [{ ...newArrangement(), name: t.kinds.chords, content: chordText(score, options), tempo: score.tempo, tuning: mainTuning(score.tracks, options.melody) }]
         : [];
       insertArrangements(added, score, chords);
     } catch (e) {
@@ -332,7 +334,7 @@
         <button type="button" class="button danger" onclick={removeArrangement}>{t.editor.removeArrangement}</button>
       {/if}
 
-      <TagField bind:this={tagField} bind:tags={form.tags} known={knownTags} />
+      <TagField bind:this={tagField} bind:tags={form.tags} known={knownTags} instruments={instrumentsOf(form.arrangements)} />
       <label>{t.editor.note} <textarea rows="3" bind:value={form.note} maxlength="5000"></textarea></label>
       {#if id !== undefined}
         <button type="button" class="button danger" disabled={busy} onclick={() => remove(id)}>{t.editor.deleteSong}</button>

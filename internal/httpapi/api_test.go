@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -337,4 +338,21 @@ func TestUpdateNeedsSystemService(t *testing.T) {
 	a.wantInList("/api/update", `"current":"v1.0.0","supported":false`, true)
 	a.want(a.do("GET", "/api/update/latest", ""), http.StatusBadGateway)
 	a.want(a.do("POST", "/api/update", ""), http.StatusConflict)
+}
+
+func TestTuningOfAnArrangement(t *testing.T) {
+	a := newAPI(t)
+	a.login()
+	body := func(instrument, tuning string) string {
+		return fmt.Sprintf(`{"title":"Tune","artist":"","note":"","arrangements":[
+			{"id":0,"name":"","instrument":%q,"kind":"chords","content":"[D]La","key":"","tempo":0,"capo":0,"tuning":%q}]}`, instrument, tuning)
+	}
+	const dropD = "38 45 50 55 59 64"
+	a.want(a.do("POST", "/api/songs", body("guitar", dropD)), http.StatusCreated)
+	a.wantInList("/api/songs/1", `"tuning":"`+dropD+`"`, true)
+	a.want(a.do("POST", "/api/songs", body("piano", dropD)), http.StatusCreated)
+	a.wantInList("/api/songs/2", `"tuning":""`, true)
+	for _, wrong := range []string{"drop D", "38", "38  45 50"} {
+		a.want(a.do("POST", "/api/songs", body("guitar", wrong)), http.StatusUnprocessableEntity)
+	}
 }

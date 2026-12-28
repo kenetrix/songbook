@@ -5,20 +5,24 @@
   import { guitarFingerings } from '../lib/music/guitar';
   import { pianoKeys } from '../lib/music/piano';
   import { parseChord } from '../lib/music/theory';
+  import { formatTuning, stringNames, tuningName, type Pitches } from '../lib/music/tuning';
   import GuitarDiagram from './GuitarDiagram.svelte';
   import PianoDiagram from './PianoDiagram.svelte';
 
   interface Props {
     name: string;
     instrument: Instrument;
+    tuning: Pitches;
     onclose: () => void;
   }
 
   /** Shows how to play a chord. */
-  let { name, instrument, onclose }: Props = $props();
+  let { name, instrument, tuning, onclose }: Props = $props();
 
   const chord = $derived(parseChord(name));
-  const fingerings = $derived(chord && instrument === 'guitar' ? guitarFingerings(chord) : []);
+  const fingerings = $derived(chord && instrument === 'guitar' ? guitarFingerings(chord, tuning) : []);
+  /** Only worth mentioning if it is not the usual one. */
+  const strings = $derived(formatTuning(tuning) ? stringNames(tuning) : undefined);
 </script>
 
 <!-- Escape is handled by the browser through oncancel; the click handler only covers the backdrop. -->
@@ -40,9 +44,10 @@
       {#if instrument === 'piano'}
         <PianoDiagram keys={pianoKeys(chord)} label={t.chord.piano(name)} />
       {:else if fingerings.length}
+        {#if strings}<p class="tuning">{t.tuning.label(tuningName(tuning), strings)}</p>{/if}
         <div class="fingerings">
           {#each fingerings as frets, i (i)}
-            <GuitarDiagram {frets} label={t.chord.guitar(name, frets)} />
+            <GuitarDiagram {frets} {strings} label={t.chord.guitar(name, frets)} />
           {/each}
         </div>
       {:else}
@@ -58,5 +63,6 @@
 <style>
   .body { display: grid; gap: 0.75rem; padding: 1.25rem; }
   h2 { font-size: 1.5rem; color: var(--mark); }
+  .tuning { color: var(--mark); font-weight: 600; }
   .fingerings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.25rem; justify-items: center; }
 </style>

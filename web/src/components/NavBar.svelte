@@ -1,5 +1,7 @@
 <script lang="ts">
   import { t } from '../lib/i18n';
+  import { connection } from '../lib/state/connection.svelte';
+  import { listFilter, listTitle, showsFavorites } from '../lib/state/list.svelte';
   import { requests } from '../lib/state/requests.svelte';
   import { paths } from '../lib/state/router.svelte';
   import { session } from '../lib/state/session.svelte';
@@ -13,6 +15,8 @@
     label: string;
     icon: IconName;
     badge?: number;
+    /** What tapping the tab again does, while its page is open. */
+    again?: () => void;
   }
 
   let { current }: { current: string } = $props();
@@ -27,10 +31,21 @@
     chooser?.focus({ preventScroll: true });
   }
 
+  function toggleFavorites() {
+    if (connection.offline) return;
+    listFilter.favoritesOnly = !listFilter.favoritesOnly;
+    scrollTo(0, 0);
+  }
+
+  function open(tab: Tab) {
+    choosing = false;
+    if (current === tab.page) tab.again?.();
+  }
+
   const currentOf = (tab: Tab) => (active === tab.page ? 'page' : undefined);
 
   const tabs = $derived<Tab[]>([
-    { page: 'songs', path: paths.songs, label: t.nav.songs, icon: 'songs' },
+    { page: 'songs', path: paths.songs, label: listTitle(), icon: showsFavorites() ? 'heart' : 'songs', again: toggleFavorites },
     { page: 'instrument', label: t.nav.instrument, icon: 'tuningFork' },
     {
       page: 'account',
@@ -54,7 +69,7 @@
 <nav aria-label={t.nav.label}>
   {#each tabs as tab (tab.page)}
     {#if tab.path}
-      <a class="tab" href={tab.path} aria-current={currentOf(tab)} onclick={() => (choosing = false)}>{@render content(tab)}</a>
+      <a class="tab" href={tab.path} aria-current={currentOf(tab)} onclick={() => open(tab)}>{@render content(tab)}</a>
     {:else}
       <button
         type="button" class="tab" aria-current={currentOf(tab)} aria-expanded={choosing} aria-controls="instrument-menu"

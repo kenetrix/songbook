@@ -1,5 +1,6 @@
 import type { ErrorDetails } from '../api/client';
 import type { Instrument, Kind } from '../api/types';
+import type { GuitarTuning } from '../music/tuning';
 
 /** German texts of the user interface. */
 
@@ -79,9 +80,13 @@ export const de = {
     searchPlaceholder: 'Titel oder Künstler',
     filter: 'Filter',
     tags: 'Tags',
+    chooseTag: 'Nach Tag filtern',
+    searchTags: 'Tag suchen',
+    noTags: 'Kein passender Tag.',
+    clearTag: (tag: string) => `Filter ${tag} entfernen`,
     favorites: 'Favoriten',
     noMatches: 'Kein Song passt zu Suche und Filter.',
-    noFavorites: 'Noch keine Favoriten. Tippe bei einem Song auf das Herz.',
+    noFavorites: 'Noch keine Favoriten. Tippe unten noch einmal auf „Favoriten“, um alle Songs zu sehen, und dort auf ein Herz.',
     noSongs: 'Noch keine Songs. Lege mit dem Plus oben den ersten an.',
     noSongsForMember: 'Noch keine Songs. Mit dem Plus oben kannst du den ersten vorschlagen.',
   },
@@ -204,6 +209,18 @@ export const de = {
     unknown: 'Für diesen Akkord gibt es noch kein Griffbild.',
   },
 
+  /** Tunings of a song. */
+  tuning: {
+    title: 'Stimmung',
+    label: (name: GuitarTuning | undefined, strings: string[]) => {
+      const names: Record<GuitarTuning, string> = {
+        standard: 'Standard', dropD: 'Drop D', halfStepDown: 'Halbton tiefer', dropDb: 'Drop Db', wholeStepDown: 'Ganzton tiefer',
+        dropC: 'Drop C', dadgad: 'DADGAD', openD: 'Open D', openG: 'Open G',
+      };
+      return `${name ? names[name] : 'Eigene Stimmung'} (${strings.join(' ')})`;
+    },
+  },
+
   score: {
     import: 'Datei importieren',
     importHint: 'Dateien: Guitar Pro, MusicXML, ChordPro oder Text. Oder gib den Song unten selbst ein.',
@@ -274,6 +291,7 @@ export const de = {
     note: 'Notiz',
     tags: 'Tags',
     tagsPlaceholder: 'z. B. Lagerfeuer',
+    instrumentTagsHint: 'Gitarre und Klavier ergeben sich aus den Versionen des Songs.',
     knownTags: 'Vorhandene Tags',
     addTag: (tag: string) => `Tag ${tag} hinzufügen`,
     removeTag: (tag: string) => `Tag ${tag} entfernen`,

@@ -4,19 +4,22 @@
   import { isPlayable } from '../lib/music/chords';
   import { parseSheet } from '../lib/music/sheet';
   import { transposeSheet } from '../lib/music/transpose';
+  import type { Pitches } from '../lib/music/tuning';
   import ChordDialog from './ChordDialog.svelte';
 
   interface Props {
     content: string;
     kind: Kind;
     instrument: Instrument;
+    /** Tuning of the guitar, for the diagrams. */
+    tuning: Pitches;
     /** Semitones to move the chords. */
     shift: number;
     /** Factor for the font size. */
     scale: number;
   }
 
-  let { content, kind, instrument, shift, scale }: Props = $props();
+  let { content, kind, instrument, tuning, shift, scale }: Props = $props();
   /** Chord whose diagram is open. */
   let shown = $state<string>();
   const lines = $derived(kind === 'chords' ? transposeSheet(parseSheet(content), shift) : []);
@@ -52,7 +55,7 @@
     {/each}
   </div>
 {/if}
-{#if shown}<ChordDialog name={shown} {instrument} onclose={() => (shown = undefined)} />{/if}
+{#if shown}<ChordDialog name={shown} {instrument} {tuning} onclose={() => (shown = undefined)} />{/if}
 
 <style>
   /* The lyrics come first, the chords are a quiet hint above them. */

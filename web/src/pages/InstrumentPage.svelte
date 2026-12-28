@@ -18,6 +18,7 @@
 </main>
 
 <style>
-  main { max-width: 32rem; }
+  /* Fills the height if the app gives it one. */
+  main { flex: 1; display: flex; flex-direction: column; width: 100%; min-height: 0; max-width: 32rem; }
   h1 { margin-bottom: 1rem; }
 </style>

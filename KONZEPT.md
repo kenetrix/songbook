@@ -24,6 +24,7 @@ Ein **Song** ist das Stück selbst. Eine **Version** ist das, was du spielst, z.
 | Art | Akkorde/Text, Text-Tab, Noten (MusicXML, Guitar Pro), Notenblatt (PDF/Foto) |
 | Inhalt | Text oder Datei mit Spur; beim Notenblatt die Bilder der Seiten in ihrer Reihenfolge |
 | Tonart, Tempo, Capo | optional, Capo nur bei Gitarre |
+| Stimmung | nur bei Gitarre, z. B. Drop D; kommt beim Import aus der Datei |
 | Herkunft | Quelle, Link, Lizenz |
 
 ### Pro Person
@@ -52,7 +53,7 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 ┌──────────────────────────┐
 │ Songs                [+] │
 │ [ Suchen …            ]  │
-│ (Favoriten)(Gitarre)(Kl… │
+│ (Gitarre)(Klavier)(Tags) │
 ├──────────────────────────┤
 │ Titel                  ♥ │
 │ Künstler · Gitarre · Am  │
@@ -64,7 +65,9 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 │ Songs  Instrument  Konto │
 └──────────────────────────┘
 ```
-- Favorit direkt in der Liste setzen. „Favoriten“ ist ein Filter und lässt sich mit Suche und Instrument kombinieren.
+- Favorit direkt in der Liste setzen. Ein weiterer Tipp auf den Tab „Songs“ zeigt nur Favoriten, der Tab heißt dann „Favoriten“. Noch ein Tipp zeigt wieder alle. Suche und Filter gelten weiter.
+- Die Filter bleiben immer eine Zeile. „Tags“ öffnet alle Tags, ab zehn mit Suche. Ein gewählter Tag steht an dieser Stelle und lässt sich mit einem Tipp entfernen.
+- Gitarre und Klavier wirken wie Pflicht-Tags: Sie ergeben sich aus den Versionen, von denen jeder Song mindestens eine hat. Von Hand vergeben lassen sie sich nicht.
 - Der Plus-Knopf oben auf der Songs-Seite legt einen neuen Song an, bei Mitgliedern schlägt er einen vor. Er bietet Texteingabe, Dateiimport und PDF/Foto-Upload.
 
 ### Spielansicht
@@ -83,6 +86,7 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 - Die Leiste unten bleibt immer sichtbar: Mitscrollen, Scrolltempo in 20 Stufen, Transponieren mit Capo, Schriftgröße.
 - Beim Mitscrollen bleibt das Display an. Von Hand scrollen geht jederzeit, danach läuft es von dort weiter.
 - **Tonhöhe** ändert, wie hoch der Song klingt. **Capo** ändert nur die Griffe, der Klang bleibt gleich. Beides gibt es für Text mit Akkorden, Capo nur bei Gitarre. Tabs und Noten lassen sich nicht transponieren.
+- **Stimmung:** Weicht sie vom Standard ab, steht sie auffällig über Tabs und Akkorden. Die Griffbilder werden für diese Stimmung berechnet und nennen die Saiten.
 - Akkord antippen öffnet unten das Griffbild bzw. die Klaviertasten.
 - Bei mehreren Versionen steht oben ein Umschalter.
 - Das Instrument bestimmt die Ansicht importierter Dateien: Gitarre zeigt Tabs, Klavier Noten. Einen Umschalter gibt es nicht.
@@ -91,7 +95,7 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 
 ### Weitere Bildschirme
 - **Instrument:** Ein Tipp auf den Tab öffnet vier runde Knöpfe: Gitarre, Bass, Klavier, Metronom. Die ersten drei öffnen das passende Stimmgerät. Beim Verlassen gehen Mikrofon und Klick aus.
-  - Stimmgerät: passt ohne Scrollen auf einen Bildschirm, unten links die Stimmung, rechts daneben der Startknopf; Rundskala mit Zeiger, Farbe je nach Abweichung, gestimmte Saiten bekommen einen Haken; erkennt die Saite selbst, je drei Stimmungen für Gitarre und Bass und „Alle Töne“; beim Klavier zeigt eine Tastatur den erkannten Ton; Kammerton 440 Hz.
+  - Stimmgerät: füllt genau einen Bildschirm, alles wächst bis zu einer natürlichen Größe mit; unten links die Stimmung, rechts daneben der Startknopf; Rundskala mit Zeiger, Farbe je nach Abweichung, gestimmte Saiten bekommen einen Haken; erkennt die Saite selbst, je drei Stimmungen für Gitarre und Bass und „Alle Töne“; beim Klavier zeigt eine Tastatur den erkannten Ton; Kammerton 440 Hz.
   - Metronom: schwingendes Pendel und nummerierte Schläge; 30 bis 240 Schläge/Min., 2 bis 6 Schläge pro Takt, Tempo durch Tippen.
 - **Bearbeiten:** Abbrechen und Speichern liegen immer sichtbar am unteren Rand; am Handy Umschalter Text/Vorschau, am PC beides nebeneinander. Hat eine Version nur Akkorde, lässt sich der Songtext nachträglich einfügen.
 - **Import:** Die App beschreibt jede Spur (Akkordgitarre, Zupfgitarre, Sologitarre, Bass, Klavier, Gesang), empfiehlt eine und zeigt auf Wunsch die ersten Takte; „Alle Spuren auswählen“ übernimmt alles.

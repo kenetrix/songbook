@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { TUNING } from './guitar';
 import { centsFrom, detectPitch, frequencyOf, median, nearestPitch, pitchName, tunableInstruments, tunerProfiles, tunings } from './pitch';
 
 /** A tone with overtones, similar to a plucked string. */
@@ -45,7 +44,6 @@ describe('detectPitch', () => {
 
 describe('notes', () => {
   it('names pitches', () => expect(tunings.standard.map(pitchName).join(' ')).toBe('E A D G B E'));
-  it('uses the same standard tuning as the chord diagrams', () => expect(tunings.standard).toEqual(TUNING));
   it('finds the nearest note or string', () => {
     expect(nearestPitch(440)).toBe(69);
     expect(nearestPitch(100)).toBe(43);

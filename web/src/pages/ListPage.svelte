@@ -2,17 +2,20 @@
   import { tick } from 'svelte';
   import FavoriteButton from '../components/FavoriteButton.svelte';
   import Icon from '../components/Icon.svelte';
+  import TagDialog from '../components/TagDialog.svelte';
   import { messageOf } from '../lib/api/client';
   import type { Instrument, SongSummary } from '../lib/api/types';
   import { t } from '../lib/i18n';
   import { findSongs, findTags } from '../lib/library';
   import { connection } from '../lib/state/connection.svelte';
-  import { listFilter } from '../lib/state/list.svelte';
+  import { listFilter, listTitle } from '../lib/state/list.svelte';
   import { paths, router } from '../lib/state/router.svelte';
+  import { isInstrumentTag } from '../lib/tags';
   import { session } from '../lib/state/session.svelte';
 
   let songs = $state<SongSummary[]>();
   let tags = $state.raw<string[]>([]);
+  let choosingTag = $state(false);
   let error = $state('');
   const filtered = $derived(listFilter.query.trim() !== '' || listFilter.instrument !== '' || listFilter.tag !== '');
 
@@ -45,7 +48,7 @@
     void connection.offline;
     findTags().then(
       (found) => {
-        tags = found;
+        tags = found.filter((tag) => !isInstrumentTag(tag));
         // The chosen tag may be gone after a song was edited.
         if (!found.includes(listFilter.tag)) listFilter.tag = '';
       },
@@ -65,7 +68,7 @@
 
 <main class="page">
   <header>
-    <h1>{t.nav.songs}</h1>
+    <h1>{listTitle()}</h1>
     {#if !connection.offline}
       <a class="button primary add" href={paths.new} aria-label={addLabel} title={addLabel}><Icon name="plus" /></a>
     {/if}
@@ -73,24 +76,19 @@
 
   <input type="search" aria-label={t.list.search} placeholder={t.list.searchPlaceholder} bind:value={listFilter.query} />
   <div class="filters" role="group" aria-label={t.list.filter}>
-    {#if !connection.offline}
-      <button class="button" aria-pressed={listFilter.favoritesOnly} onclick={() => (listFilter.favoritesOnly = !listFilter.favoritesOnly)}>
-        {t.list.favorites}
-      </button>
-    {/if}
     {#each Object.entries(t.instruments) as [value, label] (value)}
       <button class="button" aria-pressed={listFilter.instrument === value} onclick={() => toggleInstrument(value as Instrument)}>
         {label}
       </button>
     {/each}
+    {#if listFilter.tag}
+      <button class="button tag" aria-pressed="true" aria-label={t.list.clearTag(listFilter.tag)} onclick={() => (listFilter.tag = '')}>
+        <span>{listFilter.tag}</span><Icon name="cross" />
+      </button>
+    {:else if tags.length}
+      <button class="button tag" aria-haspopup="dialog" onclick={() => (choosingTag = true)}>{t.list.tags}<Icon name="down" /></button>
+    {/if}
   </div>
-  {#if tags.length}
-    <div class="filters tags" role="group" aria-label={t.list.tags}>
-      {#each tags as tag (tag)}
-        <button class="button" aria-pressed={listFilter.tag === tag} onclick={() => (listFilter.tag = listFilter.tag === tag ? '' : tag)}>{tag}</button>
-      {/each}
-    </div>
-  {/if}
 
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
@@ -126,16 +124,26 @@
     </p>
   {/if}
 </main>
+{#if choosingTag}
+  <TagDialog
+    {tags} onclose={() => (choosingTag = false)}
+    onchoose={(tag) => {
+      listFilter.tag = tag;
+      choosingTag = false;
+    }}
+  />
+{/if}
 
 <style>
   header { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; margin: -0.375rem 0 0.625rem; }
   .add { width: 2.75rem; padding: 0; }
-  .filters { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.75rem 0; }
+  /* Always a single line, however many tags there are. */
+  .filters { display: flex; gap: 0.5rem; margin: 0.75rem 0; }
+  .filters .button { flex: none; min-height: 2.5rem; border-radius: 1.25rem; }
   .filters [aria-pressed='true'] { background: var(--action); color: var(--on-action); border-color: var(--action); }
-  /* One line to swipe through, however many tags there are. */
-  .tags { flex-wrap: nowrap; margin: 0 -1rem 0.75rem; padding: 0.25rem 1rem; overflow-x: auto; scrollbar-width: none; }
-  .tags .button { flex: none; min-height: 2.5rem; padding: 0 0.75rem; font-size: 0.875rem; border-radius: 1.25rem; }
-  @media (min-width: 60rem) { .tags { flex-wrap: wrap; } }
+  .filters .tag { flex: 0 1 auto; min-width: 0; gap: 0.25rem; padding-right: 0.75rem; }
+  .tag span { overflow: hidden; text-overflow: ellipsis; }
+  .tag :global(svg) { width: 1rem; height: 1rem; }
   ul { list-style: none; margin: 0; padding: 0; }
   li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
   li a { flex: 1; min-width: 0; display: grid; padding: 0.75rem 0; text-decoration: none; overflow-wrap: anywhere; }

@@ -30,6 +30,7 @@ type arrangementJSON struct {
 	Key        string          `json:"key"`
 	Tempo      int             `json:"tempo"`
 	Capo       int             `json:"capo"`
+	Tuning     string          `json:"tuning"`
 	FileID     int64           `json:"fileId"`
 	Track      int             `json:"track"`
 	Pages      []int64         `json:"pages"`

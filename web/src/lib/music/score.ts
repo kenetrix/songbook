@@ -7,6 +7,7 @@ import { isPlayable } from './chords';
 import type { BarNotes } from './detect';
 import { markSyllables, usualChordName } from './musicxml';
 import { findMelody, guessInstrument, playingStyle, type PlayingStyle } from './roles';
+import type { Pitches } from './tuning';
 import { writtenLyrics, type Syllable } from './writtenlyrics';
 
 export interface TrackInfo {
@@ -23,6 +24,8 @@ export interface TrackInfo {
   /** How it is played, only for guitars. */
   style?: PlayingStyle;
   capo: number;
+  /** Pitches of the open strings, the lowest first. Empty for a piano. */
+  tuning: Pitches;
 }
 
 /** How to write the chords of a score as text. */
@@ -135,6 +138,9 @@ function collectNotes(score: model.Score, masterBar: model.MasterBar): BarNotes 
   return { section: masterBar.section?.text.trim() ?? '', notes };
 }
 
+/** Pitches of the open strings. The file has the highest one first. */
+const openStrings = (staff: model.Staff): Pitches => (staff.isStringed ? staff.tuning.toReversed() : []);
+
 function describeTrack(track: model.Track): TrackInfo | undefined {
   if (track.staves.some((staff) => staff.isPercussion)) return undefined;
   let notes = 0;
@@ -152,15 +158,17 @@ function describeTrack(track: model.Track): TrackInfo | undefined {
   }
   if (notes === 0) return undefined;
   const staff = track.staves[0]!;
+  const instrument = guessInstrument(track.name, track.playbackInfo.program, staff.isStringed);
   return {
     index: track.index,
     name: track.name.trim(),
-    instrument: guessInstrument(track.name, track.playbackInfo.program, staff.isStringed),
+    instrument,
     notes,
     firstBar: Math.min(...bars),
     lastBar: Math.max(...bars),
     usedBars: bars.size,
     capo: staff.capo,
+    tuning: instrument === 'guitar' ? openStrings(staff) : [], // Some files give a piano strings, too.
   };
 }
 
@@ -175,6 +183,7 @@ const hiddenElements = [
   NotationElement.ScoreWordsAndMusic,
   NotationElement.ScoreCopyright,
   NotationElement.TrackNames,
+  NotationElement.GuitarTuning,
 ];
 
 /**
@@ -236,6 +245,8 @@ export interface DrawOptions {
   /** Part to draw, counted from 1. Otherwise everything. */
   bars?: { first: number; count: number };
   onError(error: unknown): void;
+  /** Reports the tuning of the track, if it is shown as tab. */
+  onTuning?(pitches: Pitches): void;
 }
 
 /** Draws one track into the element. Returns a function that removes it again. */
@@ -246,6 +257,8 @@ export function drawScore(element: HTMLElement, data: Uint8Array, options: DrawO
 
   // Tracks without strings have no tab, whatever the arrangement says.
   const asTab = options.instrument === 'guitar' && track.staves.some((staff) => staff.isStringed);
+
+  if (asTab) options.onTuning?.(openStrings(track.staves.find((staff) => staff.isStringed)!));
 
   // Several bars of silence in a row become one with their number.
   score.stylesheet.perTrackMultiBarRest = new Set([track.index]);

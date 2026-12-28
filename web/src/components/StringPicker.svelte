@@ -35,7 +35,7 @@
 </div>
 
 <style>
-  .strings { display: grid; grid-template-columns: repeat(var(--count), 1fr); height: var(--picker-height); }
+  .strings { display: grid; grid-template-columns: repeat(var(--count), 1fr); height: 100%; }
   button { display: grid; grid-template-rows: auto 1fr; justify-items: center; padding: 0; border: 0; background: none; cursor: pointer; }
   .peg {
     position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem;

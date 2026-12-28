@@ -1,4 +1,5 @@
 // Finds the pitch of a single tone and how far it is from where it should be.
+import { guitarTunings } from './tuning';
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 /** Frequency of the A above middle C, MIDI pitch 69. */
@@ -22,9 +23,9 @@ export function nearestPitch(frequency: number, choices: number[] = []): number 
 
 /** Pitches of the open strings, the lowest first. */
 export const tunings = {
-  standard: [40, 45, 50, 55, 59, 64],
-  halfStepDown: [39, 44, 49, 54, 58, 63],
-  dropD: [38, 45, 50, 55, 59, 64],
+  standard: guitarTunings.standard,
+  halfStepDown: guitarTunings.halfStepDown,
+  dropD: guitarTunings.dropD,
   bass: [28, 33, 38, 43],
   bassFiveStrings: [23, 28, 33, 38, 43],
   bassDropD: [26, 33, 38, 43],

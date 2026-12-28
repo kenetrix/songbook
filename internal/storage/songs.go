@@ -97,7 +97,7 @@ func (r *Songs) Get(ctx context.Context, userID, id int64) (song.Song, error) {
 	s.CreatedAt, s.UpdatedAt = fromMillis(created), fromMillis(updated)
 
 	rows, err := r.db.QueryContext(ctx, `
-		SELECT id, name, instrument, kind, content, key, tempo, capo, COALESCE(file_id, 0), track
+		SELECT id, name, instrument, kind, content, key, tempo, capo, tuning, COALESCE(file_id, 0), track
 		FROM arrangements WHERE song_id = ? ORDER BY position`, id)
 	if err != nil {
 		return song.Song{}, err
@@ -105,7 +105,7 @@ func (r *Songs) Get(ctx context.Context, userID, id int64) (song.Song, error) {
 	defer rows.Close()
 	for rows.Next() {
 		var a song.Arrangement
-		if err := rows.Scan(&a.ID, &a.Name, &a.Instrument, &a.Kind, &a.Content, &a.Key, &a.Tempo, &a.Capo,
+		if err := rows.Scan(&a.ID, &a.Name, &a.Instrument, &a.Kind, &a.Content, &a.Key, &a.Tempo, &a.Capo, &a.Tuning,
 			&a.FileID, &a.Track); err != nil {
 			return song.Song{}, err
 		}
@@ -254,9 +254,9 @@ func (r *Songs) Delete(ctx context.Context, id int64) error {
 
 func insertArrangement(ctx context.Context, tx *sql.Tx, songID int64, pos int, a song.Arrangement) error {
 	res, err := tx.ExecContext(ctx, `
-		INSERT INTO arrangements (song_id, position, name, instrument, kind, content, key, tempo, capo, file_id, track)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULLIF(?, 0), ?)`,
-		songID, pos, a.Name, a.Instrument, a.Kind, a.Content, a.Key, a.Tempo, a.Capo, a.FileID, a.Track)
+		INSERT INTO arrangements (song_id, position, name, instrument, kind, content, key, tempo, capo, tuning, file_id, track)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULLIF(?, 0), ?)`,
+		songID, pos, a.Name, a.Instrument, a.Kind, a.Content, a.Key, a.Tempo, a.Capo, a.Tuning, a.FileID, a.Track)
 	if err != nil {
 		return err
 	}
@@ -281,10 +281,10 @@ func insertPages(ctx context.Context, tx *sql.Tx, arrangementID int64, pages []i
 func updateArrangement(ctx context.Context, tx *sql.Tx, songID int64, pos int, a song.Arrangement) error {
 	err := requireRow(tx.ExecContext(ctx, `
 		UPDATE arrangements
-		SET position = ?, name = ?, instrument = ?, kind = ?, content = ?, key = ?, tempo = ?, capo = ?,
+		SET position = ?, name = ?, instrument = ?, kind = ?, content = ?, key = ?, tempo = ?, capo = ?, tuning = ?,
 		    file_id = NULLIF(?, 0), track = ?
 		WHERE id = ? AND song_id = ?`,
-		pos, a.Name, a.Instrument, a.Kind, a.Content, a.Key, a.Tempo, a.Capo, a.FileID, a.Track, a.ID, songID))
+		pos, a.Name, a.Instrument, a.Kind, a.Content, a.Key, a.Tempo, a.Capo, a.Tuning, a.FileID, a.Track, a.ID, songID))
 	if errors.Is(err, song.ErrNotFound) {
 		return validation.New(fmt.Sprintf("arrangements.%d.id", pos), validation.Stale)
 	}

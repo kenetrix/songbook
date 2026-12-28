@@ -23,6 +23,8 @@ export interface Arrangement {
   /** Beats per minute, 0 means unspecified. */
   tempo: number;
   capo: number;
+  /** Pitches of the open guitar strings, see lib/music/tuning. Empty for the standard tuning. */
+  tuning: string;
   /** Uploaded file and its track, counted from 0. Only for the kind score, otherwise 0. */
   fileId: number;
   track: number;

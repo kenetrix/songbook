@@ -1,6 +1,8 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
   import type { Arrangement, Kind } from '../lib/api/types';
   import { t } from '../lib/i18n';
+  import { formatTuning, guitarTunings, parseTuning, stringNames, tuningName, type Pitches } from '../lib/music/tuning';
   import ArrangementView from './ArrangementView.svelte';
   import Icon from './Icon.svelte';
   import PagesFields from './PagesFields.svelte';
@@ -17,6 +19,10 @@
 
   let { arrangement = $bindable(), named, onaddlyrics, onaddpages, busy }: Props = $props();
   let preview = $state(false);
+
+  // A file may contain a tuning without a name, which must stay available.
+  const imported = untrack(() => parseTuning(arrangement.tuning));
+  const tunings: Pitches[] = [...Object.values(guitarTunings), ...(tuningName(imported) ? [] : [imported])];
 
   /** Kinds that are entered as text. The others come from an import. */
   const textKinds = $derived<Kind[]>(arrangement.instrument === 'guitar' ? ['chords', 'tab'] : ['chords']);
@@ -69,6 +75,14 @@
         bind:value={() => arrangement.capo || null, (v) => (arrangement.capo = v ?? 0)}
       />
     </label>
+    {#if arrangement.kind !== 'score'}
+      <label>
+        {t.tuning.title}
+        <select bind:value={arrangement.tuning}>
+          {#each tunings as pitches (pitches)}<option value={formatTuning(pitches)}>{t.tuning.label(tuningName(pitches), stringNames(pitches))}</option>{/each}
+        </select>
+      </label>
+    {/if}
   {/if}
 </div>
 

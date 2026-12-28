@@ -6,15 +6,17 @@
   import PlayBar from '../components/PlayBar.svelte';
   import { messageOf } from '../lib/api/client';
   import { reviewRequest } from '../lib/api/requests';
-  import type { Song } from '../lib/api/types';
+  import type { Instrument, Song } from '../lib/api/types';
   import { t } from '../lib/i18n';
   import { arrangementLabels } from '../lib/labels';
   import { openSong } from '../lib/library';
   import { transposeKey } from '../lib/music/transpose';
+  import { formatTuning, parseTuning, stringNames, tuningName } from '../lib/music/tuning';
   import { connection } from '../lib/state/connection.svelte';
   import { fontSize } from '../lib/state/fontsize.svelte';
-  import { listFilter } from '../lib/state/list.svelte';
+  import { listFilter, listTitle } from '../lib/state/list.svelte';
   import { SongPlaySettings } from '../lib/state/playsettings.svelte';
+  import { instrumentsOf } from '../lib/tags';
   import { requests } from '../lib/state/requests.svelte';
   import { paths, router } from '../lib/state/router.svelte';
   import { session } from '../lib/state/session.svelte';
@@ -46,6 +48,11 @@
   const isWide = $derived(song?.arrangements.some((a) => a.kind === 'score' || a.kind === 'pages'));
   const play = $derived(arrangement && settings?.of(arrangement));
   const key = $derived(arrangement?.key && play && transposeKey(arrangement.key, play.transpose));
+  /** Tunings found in files by the ID of the arrangement. Older imports have not stored them. */
+  let fileTunings = $state<Record<number, string>>({});
+  const storedTuning = $derived(arrangement?.instrument === 'guitar' && (arrangement.tuning || fileTunings[arrangement.id]));
+  /** Undefined for the usual one. */
+  const tuning = $derived(storedTuning ? parseTuning(storedTuning) : undefined);
   const facts = $derived(
     arrangement && play
       ? [
@@ -71,8 +78,9 @@
   load();
   $effect(() => () => settings?.flush());
 
-  function showTag(tag: string) {
-    Object.assign(listFilter, { query: '', instrument: '', favoritesOnly: false, tag });
+  /** Prepares the list for all songs with this tag or instrument. */
+  function showAll(filter: { tag: string } | { instrument: Instrument }) {
+    Object.assign(listFilter, { query: '', instrument: '', tag: '', favoritesOnly: false, ...filter });
     router.forgetScroll('songs');
   }
 
@@ -93,7 +101,7 @@
 
 <main class={['page', { wide: isWide }]}>
   <PageBar
-    back={isRequest ? paths.requests : paths.songs} backLabel={isRequest ? requestsTitle : t.nav.songs}
+    back={isRequest ? paths.requests : paths.songs} backLabel={isRequest ? requestsTitle : listTitle()}
     title={headingHidden ? song?.title : undefined}
   >
     {#if song && session.isAdmin && !connection.offline}
@@ -139,16 +147,23 @@
     {/if}
 
     {#if facts}<p class="muted facts">{facts}</p>{/if}
-    <div class="content">
-      <ArrangementView {arrangement} empty={t.song.empty} shift={play?.shift} scale={fontSize.current} />
-    </div>
-    {#if song.tags.length}
-      <div class="tags" role="group" aria-label={t.editor.tags}>
-        {#each song.tags as tag (tag)}
-          <a class="button" href={paths.songs} onclick={() => showTag(tag)}>{tag}</a>
-        {/each}
-      </div>
+    {#if tuning}
+      <p class="tuning"><Icon name="tuningFork" />{t.tuning.label(tuningName(tuning), stringNames(tuning))}</p>
     {/if}
+    <div class="content">
+      <ArrangementView
+        {arrangement} empty={t.song.empty} shift={play?.shift} scale={fontSize.current}
+        ontuning={(pitches) => (fileTunings[arrangement.id] = formatTuning(pitches))}
+      />
+    </div>
+    <div class="tags" role="group" aria-label={t.editor.tags}>
+      {#each instrumentsOf(song.arrangements) as instrument (instrument)}
+        <a class="button" href={paths.songs} onclick={() => showAll({ instrument })}>{t.instruments[instrument]}</a>
+      {/each}
+      {#each song.tags as tag (tag)}
+        <a class="button" href={paths.songs} onclick={() => showAll({ tag })}>{tag}</a>
+      {/each}
+    </div>
     {#if song.note}<p class="note">{song.note}</p>{/if}
   {/if}
 </main>
@@ -166,9 +181,12 @@
   .choices { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.75rem; }
   .choices [aria-pressed='true'] { border-color: var(--mark); font-weight: 600; }
   .facts { margin-top: 0.5rem; font-size: 0.875rem; }
+  /* Whoever misses this plays wrong notes. */
+  .tuning { display: inline-flex; align-items: center; gap: 0.5rem; margin-top: 0.75rem; padding: 0.375rem 0.75rem; border: 1px solid var(--mark); border-radius: 1.25rem; color: var(--mark); font-size: 0.9375rem; font-weight: 600; }
+  .tuning > :global(svg) { width: 1.125rem; height: 1.125rem; }
   /* alphaTab uses layers of its own, which must not cover the bars. */
   .content { margin-top: 1.25rem; isolation: isolate; }
   .tags { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 2rem; }
-  .tags .button { font-size: 0.875rem; }
+  .tags .button { font-size: 0.875rem; border-radius: 1.375rem; }
   .note { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--line); white-space: pre-wrap; }
 </style>

@@ -4,6 +4,7 @@
   import { downloadFile } from '../lib/api/files';
   import type { Instrument } from '../lib/api/types';
   import { t } from '../lib/i18n';
+  import type { Pitches } from '../lib/music/tuning';
   import { theme } from '../lib/state/theme.svelte';
 
   interface Props {
@@ -14,10 +15,12 @@
     scale: number;
     /** Part to show, counted from 1. Otherwise everything. */
     bars?: { first: number; count: number };
+    /** Reports the tuning that the file contains, if it is shown as tab. */
+    ontuning?: (pitches: Pitches) => void;
   }
 
   /** One track of a Guitar Pro or MusicXML file. */
-  let { source, track, instrument, scale, bars }: Props = $props();
+  let { source, track, instrument, scale, bars, ontuning }: Props = $props();
 
   let container: HTMLDivElement;
   let busy = $state(true);
@@ -36,6 +39,7 @@
       instrument,
       scale,
       bars,
+      onTuning: (pitches: Pitches) => ontuning?.(pitches),
       onError: (e: unknown) => {
         console.error(e);
         error = t.score.failed;

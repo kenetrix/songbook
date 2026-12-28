@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { Arrangement } from '../lib/api/types';
+  import { parseTuning, type Pitches } from '../lib/music/tuning';
   import PageView from './PageView.svelte';
   import ScoreView from './ScoreView.svelte';
   import SongSheet from './SongSheet.svelte';
@@ -13,17 +14,19 @@
     shift?: number;
     /** Factor for the size of text and notes. */
     scale?: number;
+    /** Reports the tuning that a file contains. */
+    ontuning?: (pitches: Pitches) => void;
   }
 
-  let { arrangement, empty, shift = 0, scale = 1 }: Props = $props();
+  let { arrangement, empty, shift = 0, scale = 1, ontuning }: Props = $props();
 </script>
 
 {#if arrangement.kind === 'pages'}
   <PageView pages={arrangement.pages} {scale} />
 {:else if arrangement.kind === 'score'}
-  <ScoreView source={arrangement.fileId} track={arrangement.track} instrument={arrangement.instrument} {scale} />
+  <ScoreView source={arrangement.fileId} track={arrangement.track} instrument={arrangement.instrument} {scale} {ontuning} />
 {:else if arrangement.content.trim()}
-  <SongSheet content={arrangement.content} kind={arrangement.kind} instrument={arrangement.instrument} {shift} {scale} />
+  <SongSheet content={arrangement.content} kind={arrangement.kind} instrument={arrangement.instrument} tuning={parseTuning(arrangement.tuning)} {shift} {scale} />
 {:else}
   <p class="muted">{empty}</p>
 {/if}

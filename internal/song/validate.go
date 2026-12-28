@@ -3,6 +3,7 @@ package song
 import (
 	"cmp"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -21,6 +22,9 @@ const (
 	maxTag       = 40
 )
 
+// tuningPattern matches the pitches of three to ten strings.
+var tuningPattern = regexp.MustCompile(`^\d{1,3}( \d{1,3}){2,9}$`)
+
 // normalize trims surrounding whitespace and unifies line endings.
 func (s *Song) normalize() {
 	s.Title = strings.TrimSpace(s.Title)
@@ -33,7 +37,7 @@ func (s *Song) normalize() {
 		a.Key = strings.TrimSpace(a.Key)
 		a.Content = strings.ReplaceAll(a.Content, "\r\n", "\n")
 		if a.Instrument != Guitar {
-			a.Capo = 0
+			a.Capo, a.Tuning = 0, ""
 		}
 		// Only one source of the music is kept.
 		if a.Kind == Score || a.Kind == Pages {
@@ -94,6 +98,9 @@ func (s *Song) validate() error {
 func (a *Arrangement) validate(prefix string) error {
 	if a.Instrument != Guitar && a.Instrument != Piano {
 		return validation.New(prefix+"instrument", validation.UnknownValue)
+	}
+	if a.Tuning != "" && !tuningPattern.MatchString(a.Tuning) {
+		return validation.New(prefix+"tuning", validation.UnknownValue)
 	}
 	switch a.Kind {
 	case Chords, Tab:

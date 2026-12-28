@@ -25,6 +25,9 @@
   );
   const showNav = $derived(['songs', 'instrument', 'account', 'security', 'requests', 'users', 'update'].includes(route.page));
 
+  /** The tuners use exactly the height of the screen. */
+  const fillsScreen = $derived(route.page === 'instrument' && route.instrument !== 'metronome');
+
   session.restore();
 
   // Loads the badge count for whoever logs in. It is only a hint, so a failure
@@ -44,7 +47,7 @@
     <p><button class="button" onclick={() => session.restore()}>{t.retry}</button></p>
   </main>
 {:else if session.status === 'signedIn'}
-  <div class={{ 'with-nav': showNav }}>
+  <div class={{ 'with-nav': showNav, 'full-height': fillsScreen }}>
     {#if connection.offline}<p class="offline" role="status">{t.offline.banner}</p>{/if}
     {#if route.page === 'songs'}
       <ListPage />
@@ -78,6 +81,8 @@
     --nav-height: calc(3.5rem + env(safe-area-inset-bottom));
     padding-bottom: var(--nav-height);
   }
+  /* Below the minimum, like on a phone held sideways, the page scrolls. */
+  .full-height { display: flex; flex-direction: column; height: max(100dvh, 27rem); }
   .offline {
     padding: calc(0.375rem + env(safe-area-inset-top)) 1rem 0.375rem;
     font-size: 0.875rem;

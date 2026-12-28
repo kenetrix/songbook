@@ -1,17 +1,15 @@
-import type { Chord } from './theory';
+import { parseChord, type Chord } from './theory';
+import { guitarTunings, type Pitches } from './tuning';
 
 /** Fret per string from the low E to the high e. 0 is open, null is not played. */
 export type Fingering = (number | null)[];
-
-/** MIDI pitches of the open strings in standard tuning. */
-export const TUNING = [40, 45, 50, 55, 59, 64];
 
 /** Highest fret that a fingering may start at. */
 const LAST_POSITION = 9;
 /** Frets a hand covers without stretching. */
 const REACH = 4;
 
-/** The fingerings everybody learns first. They always come before computed ones. */
+/** The fingerings everybody learns first, for the standard tuning. They always come before computed ones. */
 const COMMON = [
   'C x32010', 'D xx0232', 'E 022100', 'F 133211', 'G 320003', 'A x02220', 'B x24442', 'Bb x13331',
   'Cm x35543', 'Dm xx0231', 'Em 022000', 'Fm 133111', 'F#m 244222', 'Gm 355333', 'Am x02210', 'Bm x24432',
@@ -60,12 +58,12 @@ function difficulty(frets: Fingering): number {
 }
 
 /** Computes playable fingerings within one position of the hand. */
-function search(chord: Chord, position: number): Fingering[] {
+function search(chord: Chord, position: number, tuning: Pitches): Fingering[] {
   const allowed = pitchClasses(chord);
   const fifth = (chord.root + 7) % 12;
   // Chords with many notes may leave out the fifth.
   const required = [...allowed].filter((pc) => allowed.size < 4 || pc !== fifth || pc === chord.bass);
-  const options = TUNING.map((open) => {
+  const options = tuning.map((open) => {
     const frets = position === 1 ? [0] : [];
     for (let f = position; f < position + REACH; f++) frets.push(f);
     return frets.filter((f) => allowed.has((open + f) % 12));
@@ -77,16 +75,16 @@ function search(chord: Chord, position: number): Fingering[] {
   for (let bassString = 0; bassString <= 3; bassString++) {
     const extend = (frets: Fingering) => {
       const string = frets.length;
-      if (string === TUNING.length) {
-        const sounding = new Set(frets.flatMap((f, s) => (f === null ? [] : [(TUNING[s]! + f) % 12])));
+      if (string === tuning.length) {
+        const sounding = new Set(frets.flatMap((f, s) => (f === null ? [] : [(tuning[s]! + f) % 12])));
         if (required.every((pc) => sounding.has(pc)) && fingersNeeded(frets) <= 4) found.push(frets);
         return;
       }
-      if (string >= TUNING.length - 2 && string > bassString + 2) {
-        extend([...frets, ...Array<null>(TUNING.length - string).fill(null)]);
+      if (string >= tuning.length - 2 && string > bassString + 2) {
+        extend([...frets, ...Array<null>(tuning.length - string).fill(null)]);
       }
       for (const fret of options[string]!) {
-        if (string === bassString && (TUNING[string]! + fret) % 12 !== chord.bass) continue;
+        if (string === bassString && (tuning[string]! + fret) % 12 !== chord.bass) continue;
         extend([...frets, fret]);
       }
     };
@@ -95,12 +93,24 @@ function search(chord: Chord, position: number): Fingering[] {
   return found;
 }
 
+/** The usual fingerings of a chord. They only work if all strings are moved by the same interval. */
+function usualFingerings(chord: Chord, tuning: Pitches): Fingering[] {
+  const { standard } = guitarTunings;
+  const moved = tuning[0]! - standard[0]!;
+  if (tuning.length !== standard.length || tuning.some((pitch, i) => pitch - standard[i]! !== moved)) return [];
+  const below = (pitchClass: number) => (((pitchClass - moved) % 12) + 12) % 12;
+  return COMMON.filter(({ name }) => {
+    const shape = parseChord(name)!;
+    return shape.root === below(chord.root) && shape.bass === below(chord.bass) && shape.intervals.join() === chord.intervals.join();
+  }).map(({ frets }) => frets);
+}
+
 /** Up to `limit` ways to play a chord, the most usual one first. */
-export function guitarFingerings(chord: Chord, limit = 3): Fingering[] {
-  const result = COMMON.filter((common) => common.name === chord.name).map((common) => common.frets);
+export function guitarFingerings(chord: Chord, tuning: Pitches = guitarTunings.standard, limit = 3): Fingering[] {
+  const result = usualFingerings(chord, tuning);
   const candidates: Fingering[] = [];
   for (let position = 1; position <= LAST_POSITION; position++) {
-    const best = search(chord, position).sort((a, b) => difficulty(a) - difficulty(b))[0];
+    const best = search(chord, position, tuning).sort((a, b) => difficulty(a) - difficulty(b))[0];
     if (best) candidates.push(best);
   }
   candidates.sort((a, b) => difficulty(a) - difficulty(b));

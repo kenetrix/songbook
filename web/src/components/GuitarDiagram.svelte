@@ -1,7 +1,14 @@
 <script lang="ts">
   import { barre, type Fingering } from '../lib/music/guitar';
 
-  let { frets, label }: { frets: Fingering; label: string } = $props();
+  interface Props {
+    frets: Fingering;
+    label: string;
+    /** Names of the open strings, shown below them. */
+    strings?: string[];
+  }
+
+  let { frets, label, strings }: Props = $props();
 
   const ROWS = 4;
   const GAP = 18;
@@ -16,9 +23,9 @@
   const bar = $derived(barre(frets));
 </script>
 
-<svg viewBox="0 0 132 122" role="img" aria-label={label}>
+<svg viewBox="0 0 132 {strings ? 136 : 122}" role="img" aria-label={label}>
   {#each { length: ROWS + 1 }, row (row)}
-    <line x1={x(0)} x2={x(5)} y1={TOP + row * 22} y2={TOP + row * 22} class={{ nut: row === 0 && first === 1 }} />
+    <line x1={x(0)} x2={x(frets.length - 1)} y1={TOP + row * 22} y2={TOP + row * 22} class={{ nut: row === 0 && first === 1 }} />
   {/each}
   {#each frets as fret, s (s)}
     <line x1={x(s)} x2={x(s)} y1={TOP} y2={TOP + ROWS * 22} />
@@ -33,6 +40,7 @@
   {#if bar}
     <line class="bar" x1={x(bar.from)} x2={x(bar.to)} y1={y(bar.fret)} y2={y(bar.fret)} />
   {/if}
+  {#each strings as name, s (s)}<text class="name" x={x(s)} y="131">{name}</text>{/each}
   {#if first > 1}<text x="13" y={y(first) + 4}>{first}</text>{/if}
 </svg>
 
@@ -44,4 +52,5 @@
   .dot { fill: var(--mark); }
   .bar { stroke: var(--mark); stroke-width: 14; stroke-linecap: round; }
   text { fill: var(--ink); font-size: 13px; text-anchor: middle; }
+  .name { fill: var(--muted); font-size: 13px; }
 </style>

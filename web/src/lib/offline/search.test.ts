@@ -3,7 +3,7 @@ import type { Arrangement, Song } from '../api/types';
 import { filesOf, searchSongs, summarize, tagsOf } from './search';
 
 const arrangement = (patch: Partial<Arrangement>): Arrangement => ({
-  id: 1, name: '', instrument: 'guitar', kind: 'chords', content: '', key: '', tempo: 0, capo: 0, fileId: 0, track: 0, pages: [], ...patch,
+  id: 1, name: '', instrument: 'guitar', kind: 'chords', content: '', key: '', tempo: 0, capo: 0, tuning: '', fileId: 0, track: 0, pages: [], ...patch,
 });
 const song = (id: number, title: string, artist: string, ...arrangements: Partial<Arrangement>[]): Song => ({
   id, title, artist, note: '', tags: id === 1 ? ['Übung', 'Klassik'] : ['Gospel'], favorite: true, status: 'published', reviewNote: '', createdAt: '', updatedAt: '',

@@ -90,6 +90,9 @@ type Arrangement struct {
 	// Tempo in beats per minute, 0 means unspecified.
 	Tempo int
 	Capo  int
+	// Tuning holds the MIDI pitches of the open guitar strings, the lowest first
+	// and separated by spaces. Empty for the standard tuning.
+	Tuning string
 	// FileID and Track (counted from 0) replace Content for the kind Score.
 	FileID int64
 	Track  int

@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { TUNING, barre, commonFingerings, guitarFingerings, type Fingering } from './guitar';
+import { barre, commonFingerings, guitarFingerings, type Fingering } from './guitar';
 import { pianoKeys } from './piano';
 import { parseChord } from './theory';
+import { guitarTunings } from './tuning';
 
 const chord = (name: string) => parseChord(name)!;
 const show = (frets: Fingering | undefined) => frets?.map((f) => f ?? 'x').join('');
 
 /** Pitch classes that sound, the lowest string first. */
-const sounding = (frets: Fingering) => frets.flatMap((f, s) => (f === null ? [] : [(TUNING[s]! + f) % 12]));
+const sounding = (frets: Fingering) => frets.flatMap((f, s) => (f === null ? [] : [(guitarTunings.standard[s]! + f) % 12]));
 
 describe('parseChord', () => {
   it.each([
