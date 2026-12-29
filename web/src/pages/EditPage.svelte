@@ -16,6 +16,7 @@
   import { parseScore, readImport } from '../lib/importing';
   import { hasTrack, versionsOf } from '../lib/labels';
   import { addLyrics, hasOnlyChords } from '../lib/music/addlyrics';
+  import { inlineChords } from '../lib/music/arrange';
   import { chordSheet } from '../lib/music/detect';
   import { lyricsSheet } from '../lib/music/lyrics';
   import { lyricsText } from '../lib/music/sheet';
@@ -112,7 +113,9 @@
     }
     try {
       const { title, artist, note, tags, instruments, arrangements } = await getSong(id);
-      open({ title, artist, note, tags, instruments, arrangements });
+      // Older songs may still have their chords above the lyrics.
+      const converted = arrangements.map((a) => (a.kind === 'chords' ? { ...a, content: inlineChords(a.content) } : a));
+      open({ title, artist, note, tags, instruments, arrangements: converted });
     } catch (e) {
       error = messageOf(e);
     }

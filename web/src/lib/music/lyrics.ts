@@ -1,5 +1,6 @@
 // Puts detected chords above lyrics that the user has pasted.
 import { t } from '../i18n';
+import { inlineChords, writeRows, type PlacedChord } from './arrange';
 import { chordRows, detectChords, heading, sectionNames, type BarNotes } from './detect';
 import { placeSyllables } from './reference';
 import { parseSheet } from './sheet';
@@ -150,14 +151,14 @@ function chordChanges(chords: string[][], bars: BarNotes[]): TimedChord[] {
   return all.filter((chord, i) => chord.name !== all[i - 1]?.name);
 }
 
-function chordLine(line: LyricsLine, notes: SungNote[], changes: TimedChord[], end: number): string {
+function withChords(line: LyricsLine, notes: SungNote[], changes: TimedChord[], end: number): string {
   const start = notes[0]!.start;
-  const placed: { name: string; column: number }[] = [];
+  const placed: PlacedChord[] = [];
 
   // The chord that already sounds, unless the line only begins with an upbeat.
   const current = changes.findLast((chord) => chord.time <= start + 0.05);
   const during = changes.filter((chord) => chord.time > start + 0.05 && chord.time < end - 0.05);
-  if (current && (during[0]?.time ?? end) - start >= 0.6) placed.push({ name: current.name, column: 0 });
+  if (current && (during[0]?.time ?? end) - start >= 0.6) placed.push({ name: current.name, at: 0 });
 
   for (const { time, name } of during) {
     let nearest = 0;
@@ -167,14 +168,10 @@ function chordLine(line: LyricsLine, notes: SungNote[], changes: TimedChord[], e
     const isAfterText = time - notes.at(-1)!.start > 0.5;
     const share = notes.length > 1 ? nearest / (notes.length - 1) : 0;
     const syllable = notes[nearest]!.column ?? line.syllables[Math.round(share * (line.syllables.length - 1))] ?? 0;
-    placed.push({ name, column: isAfterText ? line.text.length + 1 : syllable });
+    placed.push({ name, at: isAfterText ? line.text.length : syllable });
   }
 
-  let text = '';
-  for (const { name, column } of placed) {
-    text = text.padEnd(Math.max(column, text ? text.length + 1 : 0)) + name;
-  }
-  return text;
+  return writeRows([{ type: 'text', text: line.text, chords: placed }]);
 }
 
 /**
@@ -211,7 +208,7 @@ function verseHeadings(lines: LyricsLine[], sung: SungNote[][], bars: BarNotes[]
 }
 
 /**
- * Writes the lyrics with the chords of a score above them. The melody is the
+ * Writes the lyrics with the chords of a score. The melody is the
  * track that is sung. Lyrics that already have chords stay as they are. The
  * chords of every bar are detected, unless they are given. Syllables from the
  * file tell exactly when something is sung, otherwise it is guessed.
@@ -224,7 +221,7 @@ export function lyricsSheet(
   syllables: Syllable[] = [],
 ): string {
   const input = lyrics.replaceAll('\r', '').trim().split('\n').map((line) => line.trim());
-  if (parseSheet(lyrics).some((line) => line.type === 'lyrics' && line.hasChords)) return lyrics.trim();
+  if (parseSheet(lyrics).some((line) => line.type === 'lyrics' && line.hasChords)) return inlineChords(lyrics.trim());
 
   const finalE = speaksFinalE(lyrics);
   const isText = (line: string | undefined) => line !== undefined && line !== '' && !isMarkup(line) && !HEADING.test(line);
@@ -273,12 +270,10 @@ export function lyricsSheet(
     if (notes.length) {
       const last = notes.at(-1)!;
       position = next - last.end > LONG_BREAK ? Math.ceil(last.end - 0.05) : next;
-      const above = chordLine(line, notes, changes, position);
-      if (above) output.push(above);
-    }
-    output.push(text);
+      output.push(withChords(line, notes, changes, position));
+    } else output.push(text);
   }
   writeBreak(position, chords.length, t.sections.outro);
   output.push(...waiting);
-  return output.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return inlineChords(output.join('\n').replace(/\n{3,}/g, '\n\n').trim());
 }

@@ -36,7 +36,7 @@ describe('addLyrics', () => {
   it('keeps corrected chords', () => {
     const corrected = sheet.replace('F', 'Fmaj7');
     expect(losesChords(corrected, source)).toBe(false);
-    expect(addLyrics(corrected, lyrics, source)).toContain('C                 Fmaj7\nSlowly runs the river');
+    expect(addLyrics(corrected, lyrics, source)).toContain('[C]Slowly runs the ri[Fmaj7]ver');
   });
 
   it('says when changed chords no longer fit the score', () => {
@@ -45,10 +45,10 @@ describe('addLyrics', () => {
   });
 
   it('spreads the chords without a score', () => {
-    expect(addLyrics('[Teil A]\nAm F C G', 'la la la la\nlo lo lo lo')).toBe('Am    F\nla la la la\nC     G\nlo lo lo lo');
+    expect(addLyrics('[Teil A]\nAm F C G', 'la la la la\nlo lo lo lo')).toBe('[Am]la la [F]la la\n[C]lo lo [G]lo lo');
   });
 
   it('keeps the names of parts', () => {
-    expect(addLyrics('[Refrain]\nAm F', 'la la la la')).toBe('[Refrain]\nAm    F\nla la la la');
+    expect(addLyrics('[Refrain]\nAm F', 'la la la la')).toBe('[Refrain]\n[Am]la la [F]la la');
   });
 });

@@ -1,4 +1,5 @@
 // Guesses chords from the notes of a score. The result is a suggestion.
+import { inlineChords } from './arrange';
 import { isChord } from './chords';
 import { nameParts } from './structure';
 
@@ -126,5 +127,5 @@ export function chordSheet(bars: BarNotes[], melody?: number): string {
     const isLast = i === bars.length - 1 || sections.has(i + 1);
     if (isLast) lines.push(...chordRows(chords.slice(start, i + 1)).flatMap((row) => [row, '']));
   });
-  return chords.some((bar) => bar.length) ? lines.join('\n').trimEnd() : '';
+  return chords.some((bar) => bar.length) ? inlineChords(lines.join('\n').trimEnd()) : '';
 }

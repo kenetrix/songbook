@@ -1,6 +1,6 @@
 // Writes the lyrics that a score contains, with the chords above them.
 import { t } from '../i18n';
-import { chordsOnly, placeBehind, writeRows, type PlacedChord, type Row } from './arrange';
+import { chordsOnly, writeRows, type PlacedChord, type Row } from './arrange';
 import { detectChords, heading, type BarNotes } from './detect';
 import { placeSyllables } from './reference';
 
@@ -94,8 +94,7 @@ function toRows(line: PlacedSyllable[]): Row[] {
     const start = text.length;
     text += syllable.text.replace(/-$/, '');
     // Further chords change while the syllable is held.
-    const range = { end: text.length, next: i < line.length - 1 ? text.length : Infinity };
-    syllable.chords.forEach((name, n) => chords.push({ name, at: n ? placeBehind(range, chords.at(-1)!) : start }));
+    syllable.chords.forEach((name, n) => chords.push({ name, at: n ? text.length : start }));
   });
   const interlude = line.flatMap((syllable) => syllable.interlude);
   return [{ type: 'text', text, chords }, ...(interlude.length ? [chordsOnly(interlude), emptyLine] : [])];

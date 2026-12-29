@@ -52,7 +52,7 @@ function zip(name: string, text: string): Uint8Array<ArrayBuffer> {
   return new Uint8Array(parts.flatMap((part) => [...part]));
 }
 
-const expected = ['[Strophe 1]', 'C      Am    Bdim G7', 'Morgen kommt bald', '', '[Strophe 2]', 'C     Am   Bdim G7', 'Abend geht nun'];
+const expected = ['[Strophe 1]', '[C]Morgen [Am]kommt [Bdim]bald[G7]', '', '[Strophe 2]', '[C]Abend [Am]geht [Bdim]nun[G7]'];
 
 test.each([
   ['plain', new TextEncoder().encode(lead)],

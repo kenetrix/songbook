@@ -2,6 +2,7 @@
 // syllable when a line is broken or joined.
 import { isChord, isChordLine, isTabLine } from './chords';
 import { isPlainLyrics, parseDirective, parseInlineChords, parseSection, type Line } from './sheet';
+import { speaksFinalE, syllableStarts } from './syllables';
 
 export interface PlacedChord {
   name: string;
@@ -100,47 +101,61 @@ function isSame(source: string, row: TextRow): boolean {
   );
 }
 
-/**
- * Moves words apart where the chords need more room than the text below them.
- * Every chord stays with its word.
- */
-function makeRoom(row: TextRow): TextRow {
-  if (!row.text) return row;
-  let text = row.text;
-  /** How far the text has been moved so far. */
-  let shift = 0;
-  let free = 0;
-  const chords: PlacedChord[] = [];
-  for (const range of wordsOf(row)) {
-    for (const { name, at } of chordsOf(row, range)) {
-      const missing = free - (at + shift);
-      if (missing > 0 && at === range.start && at > 0) {
-        text = text.slice(0, at + shift) + ' '.repeat(missing) + text.slice(at + shift);
-        shift += missing;
-      }
-      const column = Math.max(at + shift, free);
-      chords.push({ name, at: column });
-      free = column + name.length + 1;
-    }
-    // A chord held at the end of the word must not get above the next one.
-    const missing = (chords.at(-1)?.at ?? -1) + 1 - (range.next + shift);
-    if (missing > 0) {
-      text = text.slice(0, range.next + shift) + ' '.repeat(missing) + text.slice(range.next + shift);
-      shift += missing;
-    }
-  }
-  return { type: 'text', text, chords };
-}
-
-/** Chords stand above the text, unless it could be taken for something else then. */
+/** Chords stand in brackets before their syllable, unless one of them could not be read again then. */
 function writeRow(row: TextRow): string {
   if (row.source !== undefined) return row.source;
   if (!row.chords.length) return row.text;
-  const spread = makeRoom(row);
-  const above = writeAbove(spread);
-  if (isSame(above, spread)) return above;
   const inline = writeInline(row);
-  return isSame(inline, row) ? inline : above;
+  return isSame(inline, row) ? inline : writeAbove(row);
+}
+
+/**
+ * Removes the extra spaces that text below chords needs, and puts chords on the
+ * beginning of the syllable, because lines above the text are rarely exact.
+ */
+function tidy({ text, chords }: TextRow, finalE: boolean): TextRow {
+  let short = '';
+  /** New position of every character. */
+  const positions: number[] = [];
+  for (const character of text) {
+    const isExtra = character === ' ' && (short === '' || short.endsWith(' '));
+    positions.push(isExtra ? Math.max(0, short.length - 1) : short.length);
+    if (!isExtra) short += character;
+  }
+  const taken = new Set(chords.map(({ at }) => at));
+  const syllables = syllableStarts(text, finalE);
+  const onSyllable = (at: number): number => {
+    if (!text[at] || taken.has(at + 1)) return at;
+    if (text[at] === ' ') return /\S/.test(text[at + 1] ?? '') ? at + 1 : at;
+    const from = text.lastIndexOf(' ', at) + 1;
+    const to = `${text} `.indexOf(' ', at);
+    const starts = [from, ...syllables.filter((start) => start > from && start < to)];
+    const nearest = starts.reduce((best, start) => (Math.abs(start - at) < Math.abs(best - at) ? start : best));
+    return nearest !== at && taken.has(nearest) ? at : nearest;
+  };
+  return {
+    type: 'text',
+    text: short,
+    chords: chords.map(({ name, at }) => ({ name, at: positions[onSyllable(at)] ?? short.length })),
+  };
+}
+
+/** Rewrites chord lines so that every chord stands in brackets before its syllable. */
+export function inlineChords(source: string): string {
+  const finalE = speaksFinalE(source);
+  return writeRows(
+    parseRows(source).map((row) => {
+      if (row.type === 'other' || !row.source) return row;
+      if (!row.text) {
+        const isPlain = !row.source.includes('[') && row.chords.every(({ name }) => isChord(name));
+        // The spaces stay, because they show how far apart the chords are.
+        return isPlain ? { ...row, source: row.source.replace(/\S+/g, '[$&]') } : row;
+      }
+      if (!row.source.includes('\n')) return row;
+      const tidied = tidy(row, finalE);
+      return isSame(writeInline(tidied), tidied) ? tidied : row;
+    }),
+  );
 }
 
 export function writeRows(rows: Row[]): string {
@@ -204,10 +219,6 @@ export function joinPrevious(rows: Row[], index: number): Row[] {
   });
 }
 
-/** Where a further chord of a word goes. After the last word there is room to write them side by side. */
-export const placeBehind = ({ end, next }: Pick<WordRange, 'end' | 'next'>, { name, at }: PlacedChord) =>
-  next === Infinity ? Math.max(end, at + name.length + 1) : Math.max(end, at);
-
 /** Exchanges a part of the text and moves the chords behind it. */
 function replaceText(row: TextRow, start: number, end: number, text: string): TextRow {
   const by = text.length - (end - start);
@@ -261,7 +272,7 @@ export function setChords(rows: Row[], index: number, word: number, names: strin
   const first = range.start + (/^\s*/.exec(row.text.slice(range.start))?.[0].length ?? 0);
   // Further chords change while the word is held.
   const added: PlacedChord[] = [];
-  for (const [i, name] of names.entries()) added.push({ name, at: old[i]?.at ?? (i ? placeBehind(range, added.at(-1)!) : first) });
+  for (const [i, name] of names.entries()) added.push({ name, at: old[i]?.at ?? (i ? Math.max(range.end, added.at(-1)!.at) : first) });
   const others = row.chords.filter((chord) => !old.includes(chord));
   return replaced(rows, index, 1, {
     type: 'text',

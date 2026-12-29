@@ -61,7 +61,7 @@ Songtext wird so gespeichert, wie er eingegeben wurde. `parseSheet` macht daraus
 
 **Import:** `lib/importing.ts` erkennt, was eine gewählte Datei ist. `musicxml.ts` ergänzt, was alphaTab bei MusicXML weglässt (Worttrennung, übliche Akkordnamen), `writtenlyrics.ts` schreibt Text und Akkorde aus der Datei als Songtext, `textfile.ts` liest ChordPro und Textdateien. Steht derselbe Text zusätzlich in der Beschreibung der Datei, liefert `reference.ts` daraus Zeilen und ganze Wörter. Ebenso gleicht es eingefügten Songtext mit den Silben der Datei ab; ohne Silben wird nach der Melodie geschätzt.
 
-**Anordnen:** `arrange.ts` liest Songtext mit Akkorden als Zeilen, in denen jeder Akkord eine feste Stelle im Text hat, und schreibt sie wieder zurück. So wandern Akkorde beim Umbrechen und Verbinden mit. `ArrangeSheet.svelte` ist die Ansicht dazu. Gespeichert wird weiterhin nur der Text; unveränderte Zeilen bleiben genau so, wie sie eingegeben wurden.
+**Anordnen:** `arrange.ts` liest Songtext mit Akkorden als Zeilen, in denen jeder Akkord eine feste Stelle im Text hat, und schreibt sie wieder zurück. So wandern Akkorde beim Umbrechen und Verbinden mit. `ArrangeSheet.svelte` ist die Ansicht dazu. Gespeichert wird weiterhin nur der Text. Die App schreibt Akkorde immer in Klammern vor die Silbe; `inlineChords` stellt Importe, eingefügte Texte und ältere Songs beim Öffnen im Editor darauf um.
 
 **Noten:** Nur `lib/music/score.ts` kennt alphaTab. Das Modul ist groß und wird deshalb ausschließlich mit `import('…/score')` geladen, wenn ein Stück es braucht. So bleibt der Start schnell. Tests erzeugen ihre Notendateien selbst, geschützte Songs gehören nicht ins Projekt.
 

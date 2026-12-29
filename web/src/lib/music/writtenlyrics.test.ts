@@ -26,5 +26,5 @@ test('does not begin lines at German nouns', () => {
 test('writes chords without singing on a line of their own', () => {
   const chords = ['C', 'F', 'G', 'Am', 'F', 'C'].map((name) => ({ section: '', notes: [], chords: [{ name, start: 0 }] }));
   const sung = [{ time: 0, verses: ['la'] }, { time: 5, verses: ['Hey'] }];
-  expect(writtenLyrics(chords, sung)).toBe('C F\nla\nG  Am\n\nF  C\nHey');
+  expect(writtenLyrics(chords, sung)).toBe('[C]la[F]\n[G] [Am]\n\n[F]Hey[C]');
 });

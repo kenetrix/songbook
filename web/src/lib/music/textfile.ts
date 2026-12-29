@@ -1,5 +1,6 @@
 // Reads songs from text files, with or without ChordPro directives.
 import type { Kind } from '../api/types';
+import { inlineChords } from './arrange';
 import { isTabLine } from './chords';
 import { parseSheet } from './sheet';
 
@@ -45,13 +46,14 @@ export function readTextSong(text: string): TextSong {
   const hasTab = content.split('\n').some(isTabLine);
   const chordLines = parseSheet(content).filter((line) => line.type === 'lyrics' && line.hasChords);
   const hasChordsWithText = chordLines.some((line) => line.type === 'lyrics' && line.hasText);
+  const kind = hasTab && !hasChordsWithText ? 'tab' : chordLines.length ? 'chords' : 'lyrics';
   return {
     title: found.title ?? '',
     artist: found.artist ?? '',
     key: found.key ?? '',
     tempo: Math.max(0, wholeNumber(found.tempo, 400)),
     capo: Math.max(0, wholeNumber(found.capo, 12)),
-    kind: hasTab && !hasChordsWithText ? 'tab' : chordLines.length ? 'chords' : 'lyrics',
-    content,
+    kind,
+    content: kind === 'chords' ? inlineChords(content) : content,
   };
 }

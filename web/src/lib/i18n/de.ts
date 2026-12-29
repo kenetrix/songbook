@@ -388,7 +388,7 @@ export const de = {
     lyricsPlaceholder: 'Eine Zeile pro Textzeile,\nLeerzeile zwischen den Strophen',
     tabPlaceholder: 'e|--0--2--3--|\nB|--1--3--0--|',
     chordsPlaceholder:
-      'Akkorde über den Text schreiben:\n\nAm        F\nErste Zeile\n\noder in Klammern: [Am]Erste [F]Zeile',
+      'Akkorde in Klammern vor die Silbe schreiben:\n\n[Am]Erste Zei[F]le',
     previewEmpty: 'Hier erscheint die Vorschau, sobald du Text eingibst.',
   },
 

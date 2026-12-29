@@ -2,6 +2,7 @@
   import { untrack } from 'svelte';
   import type { Arrangement, Instrument } from '../lib/api/types';
   import { t } from '../lib/i18n';
+  import { inlineChords } from '../lib/music/arrange';
   import { formatTuning, guitarTunings, parseTuning, stringNames, tuningName, type Pitches } from '../lib/music/tuning';
   import ArrangeSheet from './ArrangeSheet.svelte';
   import ArrangementView from './ArrangementView.svelte';
@@ -31,6 +32,14 @@
   const forGuitar = $derived(arrangement.kind === 'score' ? arrangement.instrument === 'guitar' : instruments.includes('guitar'));
   const fromFile = $derived(arrangement.kind === 'score' || arrangement.kind === 'pages');
   const previewLabel = $derived(arrangement.kind === 'chords' ? t.arrange.title : t.editor.preview);
+  /** Songs from elsewhere often have their chords above the lyrics. */
+  function convertPasted(event: ClipboardEvent) {
+    const text = event.clipboardData?.getData('text/plain').replace(/\r\n?/g, '\n');
+    if (arrangement.kind !== 'chords' || arrangement.content.trim() || !text) return;
+    event.preventDefault();
+    arrangement.content = inlineChords(text);
+  }
+
   const placeholder = $derived(
     { lyrics: t.editor.lyricsPlaceholder, tab: t.editor.tabPlaceholder }[arrangement.kind as string] ?? t.editor.chordsPlaceholder,
   );
@@ -86,7 +95,8 @@
   <div class={['panes', { preview }]}>
     <textarea
       aria-label={t.editor.content} bind:value={arrangement.content} {placeholder}
-      spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"
+      spellcheck="false" autocapitalize="off" autocomplete="off" wrap={arrangement.kind === 'chords' ? 'soft' : 'off'}
+      onpaste={convertPasted}
     ></textarea>
     <section aria-label={previewLabel}>
       {#if arrangement.kind === 'chords' && arrangement.content.trim()}
