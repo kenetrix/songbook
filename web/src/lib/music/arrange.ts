@@ -100,12 +100,45 @@ function isSame(source: string, row: TextRow): boolean {
   );
 }
 
-/** Chords stand above the text. Only where there is no room for that they stand in it. */
+/**
+ * Moves words apart where the chords need more room than the text below them.
+ * Every chord stays with its word.
+ */
+function makeRoom(row: TextRow): TextRow {
+  if (!row.text) return row;
+  let text = row.text;
+  /** How far the text has been moved so far. */
+  let shift = 0;
+  let free = 0;
+  const chords: PlacedChord[] = [];
+  for (const range of wordsOf(row)) {
+    for (const { name, at } of chordsOf(row, range)) {
+      const missing = free - (at + shift);
+      if (missing > 0 && at === range.start && at > 0) {
+        text = text.slice(0, at + shift) + ' '.repeat(missing) + text.slice(at + shift);
+        shift += missing;
+      }
+      const column = Math.max(at + shift, free);
+      chords.push({ name, at: column });
+      free = column + name.length + 1;
+    }
+    // A chord held at the end of the word must not get above the next one.
+    const missing = (chords.at(-1)?.at ?? -1) + 1 - (range.next + shift);
+    if (missing > 0) {
+      text = text.slice(0, range.next + shift) + ' '.repeat(missing) + text.slice(range.next + shift);
+      shift += missing;
+    }
+  }
+  return { type: 'text', text, chords };
+}
+
+/** Chords stand above the text, unless it could be taken for something else then. */
 function writeRow(row: TextRow): string {
   if (row.source !== undefined) return row.source;
   if (!row.chords.length) return row.text;
-  const above = writeAbove(row);
-  if (isSame(above, row)) return above;
+  const spread = makeRoom(row);
+  const above = writeAbove(spread);
+  if (isSame(above, spread)) return above;
   const inline = writeInline(row);
   return isSame(inline, row) ? inline : above;
 }

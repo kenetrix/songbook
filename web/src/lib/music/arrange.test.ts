@@ -15,8 +15,8 @@ describe('reading and writing', () => {
     ['bar lines', '| Am  | G   |'],
   ])('keeps %s', (_, source) => expect(change(source, (rows) => rows)).toBe(source));
 
-  it('writes chords into the text where they would not fit above it', () => {
-    expect(writeRows([{ type: 'text', text: 'so ist es', chords: [{ name: 'Asus4', at: 0 }, { name: 'A', at: 3 }] }])).toBe('[Asus4]so [A]ist es');
+  it('moves words apart where the chords would not fit above them', () => {
+    expect(writeRows([{ type: 'text', text: 'so ist es', chords: [{ name: 'Asus4', at: 0 }, { name: 'A', at: 3 }] }])).toBe('Asus4 A\nso    ist es');
   });
 
   it('keeps chords alone apart from text without chords', () => {
@@ -38,7 +38,7 @@ describe('lines', () => {
   });
 
   it('leaves room for a chord after the last word', () => {
-    expect(change('C   G\nso\nAm\nist es', (rows) => joinPrevious(rows, 1))).toBe('[C]so  [G] [Am]ist es');
+    expect(change('C   G\nso\nAm\nist es', (rows) => joinPrevious(rows, 1))).toBe('C   G Am\nso    ist es');
   });
 
   it('joins only lines with text', () => {
@@ -71,7 +71,7 @@ describe('chords', () => {
     expect(change('Morgen kommt', (rows) => setChords(rows, 0, 1, ['G']))).toBe('       G\nMorgen kommt');
     expect(change('       G\nMorgen kommt', (rows) => setChords(rows, 0, 1, ['Am7']))).toBe('       Am7\nMorgen kommt');
     expect(change('       G\nMorgen kommt', (rows) => setChords(rows, 0, 1, []))).toBe('Morgen kommt');
-    expect(change('Morgen kommt', (rows) => setChords(rows, 0, 0, ['E', 'Esus4', 'E']))).toBe('[E]Morgen[Esus4][E] kommt');
+    expect(change('Morgen kommt', (rows) => setChords(rows, 0, 0, ['E', 'Esus4', 'E']))).toBe('E     Esus4 E\nMorgen       kommt');
     expect(change('Am  G', (rows) => setChords(rows, 0, 0, ['C', 'D']))).toBe('C  D');
   });
 

@@ -82,9 +82,11 @@ function splitLines(syllables: PlacedSyllable[]): PlacedSyllable[][] {
   return lines;
 }
 
+const emptyLine: Row = { type: 'other', source: '', line: { type: 'empty' } };
+
 /** Without syllables it is the empty line between two stanzas. */
 function toRows(line: PlacedSyllable[]): Row[] {
-  if (!line.length) return [{ type: 'other', source: '', line: { type: 'empty' } }];
+  if (!line.length) return [emptyLine];
   let text = '';
   const chords: PlacedChord[] = [];
   line.forEach((syllable, i) => {
@@ -96,7 +98,7 @@ function toRows(line: PlacedSyllable[]): Row[] {
     syllable.chords.forEach((name, n) => chords.push({ name, at: n ? placeBehind(range, chords.at(-1)!) : start }));
   });
   const interlude = line.flatMap((syllable) => syllable.interlude);
-  return [{ type: 'text', text, chords }, ...(interlude.length ? [chordsOnly(interlude)] : [])];
+  return [{ type: 'text', text, chords }, ...(interlude.length ? [chordsOnly(interlude), emptyLine] : [])];
 }
 
 /** Returns an empty text if there is nothing to sing. The notes of a file may contain the same lyrics as a text. */
