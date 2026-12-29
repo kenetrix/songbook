@@ -119,7 +119,7 @@ Eine Web-App für dich und eingeladene Personen, die Gitarren-Tabs, Akkorde und 
 
 1. Die Oberfläche ist nur auf Deutsch.
 2. Akkorde werden international geschrieben (B und Bb statt H und B).
-3. Eine mitgelieferte Sammlung gemeinfreier Lieder gibt es nicht. Sie war in v1.1.0 enthalten und wurde entfernt, weil die Qualität nicht überzeugt hat.
+3. Eine mitgelieferte Sammlung gemeinfreier Lieder gibt es nicht. Eine frühe Fassung enthielt sie, sie wurde aber entfernt, weil die Qualität nicht überzeugt hat.
 
 ## Nicht in Version 1
 
