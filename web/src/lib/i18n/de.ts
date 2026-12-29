@@ -309,6 +309,7 @@ export const de = {
   /** Headings for the parts of a song that have no label of their own. */
   sections: {
     chorus: 'Refrain',
+    preChorus: 'Pre-Chorus',
     verse: 'Strophe',
     bridge: 'Bridge',
     intro: 'Intro',

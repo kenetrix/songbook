@@ -1,4 +1,5 @@
 // Guesses chords from the notes of a score. The result is a suggestion.
+import { t } from '../i18n';
 import { inlineChords } from './arrange';
 import { isChord } from './chords';
 import { nameParts } from './structure';
@@ -100,9 +101,23 @@ export function chordRows(chords: string[][]): string[] {
   return rows;
 }
 
+/** How files name the usual parts. */
+const PART_NAMES: [RegExp, (number: string) => string][] = [
+  [/^(?:verse?|strophe)$/i, (number) => `${t.sections.verse} ${number}`.trim()],
+  [/^(?:chorus|refrain)$/i, () => t.sections.chorus],
+  [/^pre-? ?chorus$/i, () => t.sections.preChorus],
+  [/^(?:interlude|zwischenspiel)$/i, () => t.sections.interlude],
+  [/^(?:outro|end|ending|coda)$/i, () => t.sections.outro],
+];
+
+function partName(section: string): string {
+  const [, word, number] = /^(.*?)\s*#?(\d*)\s*:?$/.exec(section.trim())!;
+  return PART_NAMES.find(([pattern]) => pattern.test(word!))?.[1](number!) ?? section;
+}
+
 /** Names of parts that are written in the file, by the bar where they begin. */
 export function sectionNames(bars: BarNotes[]): Map<number, string> {
-  return new Map(bars.flatMap(({ section }, i): [number, string][] => (section ? [[i, section]] : [])));
+  return new Map(bars.flatMap(({ section }, i): [number, string][] => (section ? [[i, partName(section)]] : [])));
 }
 
 /** A heading as it is read by the sheet. A part called "A" would otherwise be taken for a chord. */

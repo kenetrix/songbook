@@ -78,7 +78,7 @@ export async function readScore(data: Uint8Array<ArrayBuffer>): Promise<ScoreInf
     tracks,
     melody,
     bars,
-    lyrics: sung ? writtenLyrics(bars, sung.syllables, melody, score.notices) : '',
+    lyrics: sung ? writtenLyrics(bars, sung.syllables, { melody, notes: score.notices, title: score.title }) : '',
     syllables: sung?.syllables ?? [],
   };
 }

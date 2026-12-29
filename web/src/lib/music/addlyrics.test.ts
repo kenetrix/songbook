@@ -29,8 +29,8 @@ describe('addLyrics', () => {
   const sheet = chordSheet(bars, MELODY);
 
   it('gives the same result as adding the lyrics during the import', () => {
-    expect(addLyrics(sheet, lyrics, source)).toBe(lyricsSheet(bars, lyrics, MELODY));
-    expect(addLyrics('', lyrics, source)).toBe(lyricsSheet(bars, lyrics, MELODY));
+    expect(addLyrics(sheet, lyrics, source)).toBe(lyricsSheet(bars, lyrics, { melody: MELODY }));
+    expect(addLyrics('', lyrics, source)).toBe(lyricsSheet(bars, lyrics, { melody: MELODY }));
   });
 
   it('keeps corrected chords', () => {

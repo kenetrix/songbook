@@ -31,21 +31,21 @@ describe('pasted lyrics with the syllables of a file', () => {
 
   it('puts the chords on the syllables they are sung on', () => {
     const lyrics = 'Der Morgen kommt so bald\nUnd alle gehen fort';
-    expect(lyricsSheet(bars('C', 'F', 'G'), lyrics, undefined, undefined, syllables)).toBe('[C]Der Morgen kommt [F]so bald\nUnd al[G]le gehen fort');
+    expect(lyricsSheet(bars('C', 'F', 'G'), lyrics, { syllables })).toBe('[C]Der Morgen kommt [F]so bald\nUnd al[G]le gehen fort');
   });
 
   it('puts them on the same syllables for any line breaks', () => {
     const lyrics = 'Der Morgen\nkommt so\nbald und\nalle gehen fort';
-    expect(lyricsSheet(bars('C', 'F', 'G'), lyrics, undefined, undefined, syllables)).toBe('[C]Der Morgen\nkommt [F]so\nbald und\nal[G]le gehen fort');
+    expect(lyricsSheet(bars('C', 'F', 'G'), lyrics, { syllables })).toBe('[C]Der Morgen\nkommt [F]so\nbald und\nal[G]le gehen fort');
   });
 
   it('works for a single verse of a longer song', () => {
-    expect(lyricsSheet(bars('C', 'F', 'G'), 'Und alle gehen fort', undefined, undefined, syllables)).toContain('Und al[G]le');
+    expect(lyricsSheet(bars('C', 'F', 'G'), 'Und alle gehen fort', { syllables })).toContain('Und al[G]le');
   });
 });
 
 it('writes the same chords with and without a text in the file', () => {
   const syllables = sung('der mor gen kommt so bald und al le ge hen fort');
-  const lines = writtenLyrics(bars('C', 'F', 'G'), syllables, undefined, 'Der Morgen kommt\nso bald\nund alle gehen fort');
+  const lines = writtenLyrics(bars('C', 'F', 'G'), syllables, { notes: 'Der Morgen kommt\nso bald\nund alle gehen fort' });
   expect(lines.split('\n')).toEqual(['[C]der morgen kommt', '[F]so bald', 'und al[G]le gehen fort']);
 });

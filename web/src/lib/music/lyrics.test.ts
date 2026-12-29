@@ -33,20 +33,20 @@ describe('lyricsSheet', () => {
   ];
 
   it('puts the chords before the syllables on which they change', () => {
-    expect(lyricsSheet(song, 'Slowly runs the river\nhome to the sea again', MELODY)).toBe(
+    expect(lyricsSheet(song, 'Slowly runs the river\nhome to the sea again', { melody: MELODY })).toBe(
       ['[Intro]', '[C]           [G]', '', '[C]Slowly runs the ri[F]ver', '[G]home to the sea a[C]gain'].join('\n'),
     );
   });
 
   it('keeps the intro apart from the lyrics', () => {
-    const types = parseSheet(lyricsSheet(song, 'Slowly runs the river', MELODY));
+    const types = parseSheet(lyricsSheet(song, 'Slowly runs the river', { melody: MELODY }));
     expect(types[0]).toMatchObject({ type: 'section' });
     expect(types[1]).toMatchObject({ type: 'lyrics', hasText: false });
     expect(types[3]).toMatchObject({ type: 'lyrics', hasText: true, hasChords: true });
   });
 
   it('keeps headings and all lyrics, even if there are more than notes', () => {
-    const text = lyricsSheet(song, 'Verse 1:\nSlowly runs the river\n\n[Chorus]\nhome to the sea again\nand one more\nand another', MELODY);
+    const text = lyricsSheet(song, 'Verse 1:\nSlowly runs the river\n\n[Chorus]\nhome to the sea again\nand one more\nand another', { melody: MELODY });
     const withoutChords = text.replace(/\[[A-G]\]/g, '');
     for (const line of ['[Verse 1]', 'Slowly runs the river', '[Chorus]', 'home to the sea again', 'and one more', 'and another']) {
       expect(withoutChords.split('\n')).toContain(line);
@@ -56,7 +56,7 @@ describe('lyricsSheet', () => {
   it('does not stretch a few lines over a long song', () => {
     const phrase = [bar(C, 0, 0.25, 0.5, 0.75), bar(F, 0)];
     const long = [...Array(8)].flatMap(() => phrase);
-    const lines = lyricsSheet(long, 'Slowly runs the river\nSlowly runs the river', MELODY).split('\n');
+    const lines = lyricsSheet(long, 'Slowly runs the river\nSlowly runs the river', { melody: MELODY }).split('\n');
     const found = lines.filter((line) => line.includes('Slowly')).map((line) => [...line.matchAll(/\[(.)\]/g)].map((m) => m[1]));
     expect(found.map((chords) => chords.slice(0, 2))).toEqual([['C', 'F'], ['C', 'F']]);
     // One more may follow after the end of the line.
@@ -65,7 +65,7 @@ describe('lyricsSheet', () => {
 
   it('uses the names of parts in the file', () => {
     const named = song.map((b, i) => ({ ...b, section: i === 2 ? 'Part one' : '' }));
-    expect(lyricsSheet(named, 'Slowly runs the river\nhome to the sea again', MELODY)).toContain('[Part one]\n[C]Slowly');
+    expect(lyricsSheet(named, 'Slowly runs the river\nhome to the sea again', { melody: MELODY })).toContain('[Part one]\n[C]Slowly');
   });
 
   it('spreads the chords evenly without a melody', () => {
@@ -74,6 +74,6 @@ describe('lyricsSheet', () => {
   });
 
   it('keeps the chords of lyrics that already have some', () => {
-    expect(lyricsSheet(song, 'Am    F\nHello there', MELODY)).toBe('[Am]Hello [F]there');
+    expect(lyricsSheet(song, 'Am    F\nHello there', { melody: MELODY })).toBe('[Am]Hello [F]there');
   });
 });

@@ -2,6 +2,7 @@
 import { t } from '../i18n';
 import { chordsOnly, writeRows, type PlacedChord, type Row } from './arrange';
 import { detectChords, heading, type BarNotes } from './detect';
+import { headLines } from './headings';
 import { placeSyllables } from './reference';
 
 /** The text below one note. */
@@ -59,8 +60,14 @@ function followText(syllables: PlacedSyllable[], text: string) {
   });
 }
 
-function splitLines(syllables: PlacedSyllable[]): PlacedSyllable[][] {
-  const lines: PlacedSyllable[][] = [];
+interface SungLine {
+  syllables: PlacedSyllable[];
+  /** Whether it comes after an empty line. */
+  startsVerse: boolean;
+}
+
+function splitLines(syllables: PlacedSyllable[]): SungLine[] {
+  const lines: SungLine[] = [];
   const capitals = marksLines(syllables);
   let length = 0;
   syllables.forEach((syllable, i) => {
@@ -72,21 +79,20 @@ function splitLines(syllables: PlacedSyllable[]): PlacedSyllable[][] {
         (length >= SHORT_LINE && (/[.,;:!?]$/.test(previous?.text ?? '') || syllable.time - (previous?.time ?? 0) >= PAUSE)) ||
         (length >= SHORTEST_LINE && capitals && isCapital(syllable.text)));
     if (!previous || previous.interlude.length || (syllable.start ? syllable.start !== 'none' : seemsNew)) {
-      if (syllable.start === 'stanza') lines.push([]);
-      lines.push([]);
+      lines.push({ syllables: [], startsVerse: !previous || syllable.start === 'stanza' });
       length = 0;
     }
-    lines.at(-1)!.push(syllable);
+    lines.at(-1)!.syllables.push(syllable);
     length += syllable.text.length;
   });
   return lines;
 }
 
+const textOf = (line: PlacedSyllable[]) => line.map(({ text }) => (text.endsWith('-') ? text.slice(0, -1) : `${text} `)).join('').trimEnd();
+
 const emptyLine: Row = { type: 'other', source: '', line: { type: 'empty' } };
 
-/** Without syllables it is the empty line between two stanzas. */
 function toRows(line: PlacedSyllable[]): Row[] {
-  if (!line.length) return [emptyLine];
   let text = '';
   const chords: PlacedChord[] = [];
   line.forEach((syllable, i) => {
@@ -100,8 +106,17 @@ function toRows(line: PlacedSyllable[]): Row[] {
   return [{ type: 'text', text, chords }, ...(interlude.length ? [chordsOnly(interlude), emptyLine] : [])];
 }
 
-/** Returns an empty text if there is nothing to sing. The notes of a file may contain the same lyrics as a text. */
-export function writtenLyrics(bars: BarNotes[], syllables: Syllable[], melody?: number, notes = ''): string {
+interface Options {
+  /** Index of the track that is sung. */
+  melody?: number;
+  /** What the author wrote about the file, often with the same lyrics as a text. */
+  notes?: string;
+  /** Helps to find the chorus. */
+  title?: string;
+}
+
+/** Returns an empty text if there is nothing to sing. */
+export function writtenLyrics(bars: BarNotes[], syllables: Syllable[], { melody, notes = '', title = '' }: Options = {}): string {
   const chords = detectChords(bars, melody).flatMap((names, bar) =>
     names.map((name, i) => ({ name, time: bar + (bars[bar]!.chords?.[i]?.start ?? i / names.length) })),
   );
@@ -123,8 +138,21 @@ export function writtenLyrics(bars: BarNotes[], syllables: Syllable[], melody?: 
       if (Math.abs(nearest.time - time) <= INTERLUDE) nearest.chords.push(name);
       else (sung.findLast((s) => s.time <= time) ?? nearest).interlude.push(name);
     }
-    const lines = writeRows(splitLines(sung).flatMap(toRows));
-    blocks.push(verses > 1 ? `${heading(`${t.sections.verse} ${verse + 1}`)}\n${lines}` : lines);
+    const lines = splitLines(sung);
+    if (verses > 1) {
+      blocks.push(`${heading(`${t.sections.verse} ${verse + 1}`)}\n${writeRows(lines.flatMap((line) => toRows(line.syllables)))}`);
+      continue;
+    }
+    const timed = lines.map(({ syllables, startsVerse }) => ({
+      text: textOf(syllables), startsVerse, start: syllables[0]!.time, end: syllables.at(-1)!.time,
+    }));
+    const headings = headLines(timed, { bars, title, changes });
+    const rows = lines.flatMap(({ syllables }, i): Row[] => {
+      const name = headings.get(i);
+      const before: Row[] = name !== undefined && i > 0 ? [emptyLine] : [];
+      return [...before, ...(name ? [{ type: 'other', source: heading(name), line: { type: 'section', label: name } } as Row] : []), ...toRows(syllables)];
+    });
+    blocks.push(writeRows(rows).replace(/\n{3,}/g, '\n\n'));
   }
   return blocks.join('\n\n');
 }

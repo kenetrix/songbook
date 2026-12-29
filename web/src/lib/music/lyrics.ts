@@ -1,10 +1,10 @@
 // Puts detected chords above lyrics that the user has pasted.
 import { t } from '../i18n';
 import { inlineChords, writeRows, type PlacedChord } from './arrange';
-import { chordRows, detectChords, heading, sectionNames, type BarNotes } from './detect';
+import { chordRows, detectChords, heading, type BarNotes } from './detect';
+import { headLines, type TimedChord } from './headings';
 import { placeSyllables } from './reference';
 import { parseSheet } from './sheet';
-import { nameVerses } from './structure';
 import { speaksFinalE, syllableStarts } from './syllables';
 import type { Syllable } from './writtenlyrics';
 
@@ -14,10 +14,6 @@ interface SungNote {
   end: number;
   /** Where its syllable is in the line, if the file tells. */
   column?: number;
-}
-interface TimedChord {
-  time: number;
-  name: string;
 }
 interface LyricsLine {
   text: string;
@@ -174,37 +170,14 @@ function withChords(line: LyricsLine, notes: SungNote[], changes: TimedChord[], 
   return writeRows([{ type: 'text', text: line.text, chords: placed }]);
 }
 
-/**
- * Headings for the lines that begin a verse. Names in the file are better than
- * guessed ones.
- */
-function verseHeadings(lines: LyricsLine[], sung: SungNote[][], bars: BarNotes[], changes: TimedChord[], hasMelody: boolean): string[] {
-  const starts = lines.flatMap((line, i) => (line.startsVerse ? [i] : []));
-  const times = starts.map((from, v) => sung.slice(from, starts[v + 1]).find((notes) => notes.length)?.[0]?.start);
-  const written = sectionNames(bars);
-
-  if (written.size) {
-    let used = -1;
-    return times.map((time) => {
-      // The voice may begin with an upbeat before the part.
-      const bar = time === undefined ? -1 : Math.max(-1, ...[...written.keys()].filter((b) => b <= time + 1));
-      if (bar <= used) return '';
-      used = bar;
-      return written.get(bar)!;
-    });
-  }
-  return nameVerses(
-    starts.map((from, v) => {
-      const verse = lines.slice(from, starts[v + 1]);
-      const begin = times[v];
-      const end = sung.slice(from, starts[v + 1]).findLast((notes) => notes.length)?.at(-1)?.end;
-      const isKnown = hasMelody && begin !== undefined && end !== undefined;
-      return {
-        text: verse.map((line) => line.text).join('\n'),
-        chords: isKnown ? changes.filter(({ time }) => time > begin - 0.05 && time < end).map(({ name }) => name) : [],
-      };
-    }),
-  );
+export interface SheetOptions {
+  /** Index of the track that is sung, if there is one. */
+  melody?: number;
+  chords?: string[][];
+  /** What the file says is sung. */
+  syllables?: Syllable[];
+  /** Helps to find the chorus. */
+  title?: string;
 }
 
 /**
@@ -213,13 +186,8 @@ function verseHeadings(lines: LyricsLine[], sung: SungNote[][], bars: BarNotes[]
  * chords of every bar are detected, unless they are given. Syllables from the
  * file tell exactly when something is sung, otherwise it is guessed.
  */
-export function lyricsSheet(
-  bars: BarNotes[],
-  lyrics: string,
-  melody?: number,
-  chords: string[][] = detectChords(bars, melody),
-  syllables: Syllable[] = [],
-): string {
+export function lyricsSheet(bars: BarNotes[], lyrics: string, options: SheetOptions = {}): string {
+  const { melody, chords = detectChords(bars, melody), syllables = [], title = '' } = options;
   const input = lyrics.replaceAll('\r', '').trim().split('\n').map((line) => line.trim());
   if (parseSheet(lyrics).some((line) => line.type === 'lyrics' && line.hasChords)) return inlineChords(lyrics.trim());
 
@@ -236,7 +204,10 @@ export function lyricsSheet(
 
   // Headings that the user has entered are not mixed with guessed ones.
   const hasHeadings = input.some((line) => line !== '' && !isText(line));
-  const headings = hasHeadings ? [] : verseHeadings(lines, sung, bars, changes, melody !== undefined);
+  const timed = lines.map(({ text, startsVerse }, i) => ({ text, startsVerse, start: sung[i]![0]?.start, end: sung[i]!.at(-1)?.end }));
+  const headings = hasHeadings
+    ? new Map<number, string>()
+    : headLines(timed, { bars, title, changes: melody === undefined ? [] : changes });
 
   const output: string[] = [];
   /** Text waiting for the break before the next line to be written. */
@@ -257,21 +228,20 @@ export function lyricsSheet(
     const line = lines[index]!;
     const notes = sung[index]!;
     const next = sung.slice(index + 1).find((other) => other.length)?.[0]?.start ?? chords.length;
-    index++;
     if (notes.length && notes[0]!.start - position >= 1) {
       writeBreak(position, notes[0]!.start, position === 0 ? t.sections.intro : t.sections.interlude);
     }
     output.push(...waiting);
     waiting = [];
-    if (line.startsVerse) {
-      const name = headings.shift();
-      if (name) output.push(heading(name));
-    }
+    const name = headings.get(index);
+    if (name !== undefined && !line.startsVerse) output.push('');
+    if (name) output.push(heading(name));
     if (notes.length) {
       const last = notes.at(-1)!;
       position = next - last.end > LONG_BREAK ? Math.ceil(last.end - 0.05) : next;
       output.push(withChords(line, notes, changes, position));
     } else output.push(text);
+    index++;
   }
   writeBreak(position, chords.length, t.sections.outro);
   output.push(...waiting);

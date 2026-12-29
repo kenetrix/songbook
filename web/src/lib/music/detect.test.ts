@@ -15,6 +15,6 @@ test('detects broken chords, sevenths and a change within the bar', () => {
 test('writes lines that take lyrics below', () => {
   const bar = (section: string, ...pitches: number[]) => ({ section, notes: notes(pitches) });
   const text = chordSheet([bar('Verse', 48, 52, 55), bar('', 43, 47, 50), bar('A', 45, 48, 52)]);
-  expect(text).toBe('[Verse]\n[C]           [G]\n\n{comment: A}\n[Am]');
+  expect(text).toBe('[Strophe]\n[C]           [G]\n\n{comment: A}\n[Am]');
   expect(parseSheet(text).map((l) => l.type)).toEqual(['section', 'lyrics', 'empty', 'comment', 'lyrics']);
 });
