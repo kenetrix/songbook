@@ -208,7 +208,7 @@
     const score = addingLyrics?.score;
     addingLyrics = undefined;
     const current = form!.arrangements[selected]!;
-    current.content = addLyrics(current.content, lyrics, score && { bars: score.bars, melody });
+    current.content = addLyrics(current.content, lyrics, score && { bars: score.bars, melody, syllables: score.syllables });
   }
 
   async function readFiles(input: HTMLInputElement) {
@@ -267,8 +267,8 @@
     }
   }
 
-  function chordText({ bars }: ScoreInfo, { lyrics, melody }: ChordOptions): string {
-    return lyrics.trim() ? lyricsSheet(bars, lyrics, melody) : chordSheet(bars, melody);
+  function chordText({ bars, syllables }: ScoreInfo, { lyrics, melody }: ChordOptions): string {
+    return lyrics.trim() ? lyricsSheet(bars, lyrics, melody, undefined, syllables) : chordSheet(bars, melody);
   }
 
   /** Offers the tracks of a stored file that the song does not have yet. */

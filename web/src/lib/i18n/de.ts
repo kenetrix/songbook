@@ -279,7 +279,8 @@ export const de = {
     detectChordsHint: 'Die Akkorde stehen in der Datei oder die App erkennt sie aus den Noten. Bitte prüfe sie danach.',
     lyrics: 'Songtext einfügen',
     lyricsPlaceholder: 'Eine Zeile pro Textzeile, Leerzeile zwischen Strophe und Refrain. Ohne Text entstehen nur die Akkorde.',
-    writtenHint: 'Text und Akkorde standen in der Datei. Du kannst sie hier noch ändern.',
+    writtenHint:
+      'Text und Akkorde standen in der Datei. Stimmen Wörter oder Zeilen nicht? Ersetze alles durch den richtigen Songtext ohne Akkorde, dann setzt die App die Akkorde an dieselben Silben.',
     melody: 'Gesangsmelodie',
     noMelody: 'Keine Spur',
     melodyHint: 'Anhand dieser Spur setzt die App die Akkorde über die passenden Silben.',
@@ -389,6 +390,21 @@ export const de = {
     chordsPlaceholder:
       'Akkorde über den Text schreiben:\n\nAm        F\nErste Zeile\n\noder in Klammern: [Am]Erste [F]Zeile',
     previewEmpty: 'Hier erscheint die Vorschau, sobald du Text eingibst.',
+  },
+
+  arrange: {
+    title: 'Anordnen',
+    hint: 'Tippe ein Wort an, um Zeilen und Akkorde zu ändern.',
+    undo: 'Rückgängig',
+    word: 'Wort',
+    chord: 'Akkord',
+    chordPlaceholder: 'z. B. Am',
+    invalidChord: 'Das ist kein Akkord. Beispiele: Am, G7, D/F#',
+    breakBefore: 'Neue Zeile ab hier',
+    joinPrevious: 'Mit voriger Zeile verbinden',
+    joinNext: 'Mit nächstem Wort verbinden',
+    chordBack: '← Akkord',
+    chordForward: 'Akkord →',
   },
 
   requests: {

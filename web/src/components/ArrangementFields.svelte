@@ -3,6 +3,7 @@
   import type { Arrangement, Instrument } from '../lib/api/types';
   import { t } from '../lib/i18n';
   import { formatTuning, guitarTunings, parseTuning, stringNames, tuningName, type Pitches } from '../lib/music/tuning';
+  import ArrangeSheet from './ArrangeSheet.svelte';
   import ArrangementView from './ArrangementView.svelte';
   import Icon from './Icon.svelte';
   import PagesFields from './PagesFields.svelte';
@@ -20,7 +21,8 @@
   }
 
   let { arrangement = $bindable(), instruments, named, onaddlyrics, onaddpages, busy }: Props = $props();
-  let preview = $state(false);
+  /** The second view shows the result. Chords can also be arranged in it. */
+  let preview = $state(untrack(() => arrangement.kind === 'chords' && arrangement.content.trim() !== ''));
 
   // A file may contain a tuning without a name, which must stay available.
   const imported = untrack(() => parseTuning(arrangement.tuning));
@@ -28,6 +30,7 @@
 
   const forGuitar = $derived(arrangement.kind === 'score' ? arrangement.instrument === 'guitar' : instruments.includes('guitar'));
   const fromFile = $derived(arrangement.kind === 'score' || arrangement.kind === 'pages');
+  const previewLabel = $derived(arrangement.kind === 'chords' ? t.arrange.title : t.editor.preview);
   const placeholder = $derived(
     { lyrics: t.editor.lyricsPlaceholder, tab: t.editor.tabPlaceholder }[arrangement.kind as string] ?? t.editor.chordsPlaceholder,
   );
@@ -77,7 +80,7 @@
   {/if}
   <div class="switch" role="group" aria-label={t.editor.view}>
     <button type="button" class="button" aria-pressed={!preview} onclick={() => (preview = false)}>{t.editor.text}</button>
-    <button type="button" class="button" aria-pressed={preview} onclick={() => (preview = true)}>{t.editor.preview}</button>
+    <button type="button" class="button" aria-pressed={preview} onclick={() => (preview = true)}>{previewLabel}</button>
   </div>
 
   <div class={['panes', { preview }]}>
@@ -85,8 +88,12 @@
       aria-label={t.editor.content} bind:value={arrangement.content} {placeholder}
       spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"
     ></textarea>
-    <section aria-label={t.editor.preview}>
-      <ArrangementView {arrangement} {instruments} capo={forGuitar ? arrangement.capo : 0} empty={t.editor.previewEmpty} />
+    <section aria-label={previewLabel}>
+      {#if arrangement.kind === 'chords' && arrangement.content.trim()}
+        <ArrangeSheet bind:content={arrangement.content} />
+      {:else}
+        <ArrangementView {arrangement} {instruments} capo={forGuitar ? arrangement.capo : 0} empty={t.editor.previewEmpty} />
+      {/if}
     </section>
   </div>
 {/if}

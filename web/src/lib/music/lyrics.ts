@@ -1,14 +1,18 @@
 // Puts detected chords above lyrics that the user has pasted.
 import { t } from '../i18n';
 import { chordRows, detectChords, heading, sectionNames, type BarNotes } from './detect';
+import { placeSyllables } from './reference';
 import { parseSheet } from './sheet';
 import { nameVerses } from './structure';
 import { speaksFinalE, syllableStarts } from './syllables';
+import type { Syllable } from './writtenlyrics';
 
 // All times are counted in bars from the start of the song.
 interface SungNote {
   start: number;
   end: number;
+  /** Where its syllable is in the line, if the file tells. */
+  column?: number;
 }
 interface TimedChord {
   time: number;
@@ -112,6 +116,20 @@ export function matchLines(lines: LyricsLine[], notes: SungNote[]): SungNote[][]
   return result;
 }
 
+/** The notes of each line, if the file contains the same lyrics as syllables. */
+function alignLines(lines: LyricsLine[], syllables: Syllable[]): SungNote[][] | undefined {
+  // Verses on the same notes cannot be told apart by time.
+  if (syllables.some(({ verses }) => verses.slice(1).some((text) => text.trim()))) return undefined;
+  const places = placeSyllables(syllables.map(({ verses }) => verses[0] ?? ''), lines.map(({ text }) => text).join('\n'), true);
+  if (!places) return undefined;
+  const result = lines.map((): SungNote[] => []);
+  places.forEach((place, i) => {
+    const start = syllables[i]!.time;
+    if (place) result[place.line]!.push({ start, end: Math.min(start + 0.5, syllables[i + 1]?.time ?? Infinity), column: place.at });
+  });
+  return result;
+}
+
 /** Without a melody every line gets the same number of bars. */
 function spreadLines(lines: LyricsLine[], chords: string[][]): SungNote[][] {
   const first = Math.max(0, chords.findIndex((bar) => bar.length > 0));
@@ -124,8 +142,11 @@ function spreadLines(lines: LyricsLine[], chords: string[][]): SungNote[][] {
 }
 
 /** Moments at which the chord changes. */
-function chordChanges(chords: string[][]): TimedChord[] {
-  const all = chords.flatMap((bar, i) => bar.map((name, n) => ({ time: i + n / bar.length, name })));
+function chordChanges(chords: string[][], bars: BarNotes[]): TimedChord[] {
+  const all = chords.flatMap((bar, i) => {
+    const written = bars[i]?.chords;
+    return bar.map((name, n) => ({ time: i + (written?.length === bar.length ? written[n]!.start : n / bar.length), name }));
+  });
   return all.filter((chord, i) => chord.name !== all[i - 1]?.name);
 }
 
@@ -145,7 +166,7 @@ function chordLine(line: LyricsLine, notes: SungNote[], changes: TimedChord[], e
     });
     const isAfterText = time - notes.at(-1)!.start > 0.5;
     const share = notes.length > 1 ? nearest / (notes.length - 1) : 0;
-    const syllable = line.syllables[Math.round(share * (line.syllables.length - 1))] ?? 0;
+    const syllable = notes[nearest]!.column ?? line.syllables[Math.round(share * (line.syllables.length - 1))] ?? 0;
     placed.push({ name, column: isAfterText ? line.text.length + 1 : syllable });
   }
 
@@ -192,13 +213,15 @@ function verseHeadings(lines: LyricsLine[], sung: SungNote[][], bars: BarNotes[]
 /**
  * Writes the lyrics with the chords of a score above them. The melody is the
  * track that is sung. Lyrics that already have chords stay as they are. The
- * chords of every bar are detected, unless they are given.
+ * chords of every bar are detected, unless they are given. Syllables from the
+ * file tell exactly when something is sung, otherwise it is guessed.
  */
 export function lyricsSheet(
   bars: BarNotes[],
   lyrics: string,
   melody?: number,
   chords: string[][] = detectChords(bars, melody),
+  syllables: Syllable[] = [],
 ): string {
   const input = lyrics.replaceAll('\r', '').trim().split('\n').map((line) => line.trim());
   if (parseSheet(lyrics).some((line) => line.type === 'lyrics' && line.hasChords)) return lyrics.trim();
@@ -209,8 +232,10 @@ export function lyricsSheet(
     isText(text) ? [{ text, syllables: syllableStarts(text, finalE), startsVerse: !isText(input[i - 1]) }] : [],
   );
 
-  const changes = chordChanges(chords);
-  const sung = melody === undefined ? spreadLines(lines, chords) : matchLines(lines, sungNotes(bars, melody));
+  const changes = chordChanges(chords, bars);
+  const sung =
+    alignLines(lines, syllables) ??
+    (melody === undefined ? spreadLines(lines, chords) : matchLines(lines, sungNotes(bars, melody)));
 
   // Headings that the user has entered are not mixed with guessed ones.
   const hasHeadings = input.some((line) => line !== '' && !isText(line));

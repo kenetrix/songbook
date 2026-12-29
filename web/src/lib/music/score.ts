@@ -48,6 +48,8 @@ export interface ScoreInfo {
   bars: BarNotes[];
   /** Lyrics from the file with chords above them, empty if there are none. */
   lyrics: string;
+  /** The same as it stands below the notes. */
+  syllables: Syllable[];
 }
 
 function parse(data: Uint8Array): model.Score {
@@ -76,7 +78,8 @@ export async function readScore(data: Uint8Array<ArrayBuffer>): Promise<ScoreInf
     tracks,
     melody,
     bars,
-    lyrics: sung ? writtenLyrics(bars, sung.syllables, melody) : '',
+    lyrics: sung ? writtenLyrics(bars, sung.syllables, melody, score.notices) : '',
+    syllables: sung?.syllables ?? [],
   };
 }
 

@@ -51,7 +51,7 @@ export function parseSheet(source: string): Line[] {
 }
 
 /** Text that a chord line above it can belong to. */
-function isPlainLyrics(line: string): boolean {
+export function isPlainLyrics(line: string): boolean {
   return (
     line !== '' &&
     !isChordLine(line) &&
@@ -62,7 +62,7 @@ function isPlainLyrics(line: string): boolean {
   );
 }
 
-function parseSection(line: string): Line | undefined {
+export function parseSection(line: string): Line | undefined {
   const label = /^\s*\[([^\]]+)\]:?$/.exec(line)?.[1]?.trim();
   return label && !isChord(label) ? { type: 'section', label } : undefined;
 }
@@ -74,7 +74,7 @@ const SECTION_NAMES: Record<string, string> = {
 };
 
 /** ChordPro directives in curly braces. Unknown ones are skipped. */
-function parseDirective(line: string): Line | 'skip' | undefined {
+export function parseDirective(line: string): Line | 'skip' | undefined {
   const match = /^\s*\{\s*([^:}]+?)\s*(?::\s*(.*?)\s*)?\}$/.exec(line);
   if (!match) return undefined;
   const name = match[1]!.toLowerCase();
@@ -89,7 +89,7 @@ function parseDirective(line: string): Line | 'skip' | undefined {
   return 'skip';
 }
 
-function parseInlineChords(line: string): Piece[] {
+export function parseInlineChords(line: string): Piece[] {
   const pieces: Piece[] = [];
   let chord = '';
   let text = '';

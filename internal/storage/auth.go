@@ -30,8 +30,10 @@ const userColumns = `u.id, u.name, u.display_name, u.title, u.role, u.created_at
 
 func (r *Auth) UserByName(ctx context.Context, name string) (auth.User, auth.Secrets, error) {
 	var s auth.Secrets
-	user, err := scanUser(r.db.QueryRowContext(ctx,
-		`SELECT `+userColumns+`, u.password_hash, u.totp_secret FROM users u WHERE u.name = ?`, name),
+	// Older accounts may differ only in the case of an umlaut, so the exact name comes first.
+	user, err := scanUser(r.db.QueryRowContext(ctx, `
+		SELECT `+userColumns+`, u.password_hash, u.totp_secret FROM users u
+		WHERE fold_case(u.name) = fold_case(?1) ORDER BY u.name = ?1 COLLATE BINARY DESC, u.id LIMIT 1`, name),
 		&s.PasswordHash, &s.TOTPSecret)
 	return user, s, err
 }
@@ -272,10 +274,10 @@ func scanUser(row interface{ Scan(...any) error }, extra ...any) (auth.User, err
 	return u, err
 }
 
-// checkNameFree allows the user with the ID to keep the name.
+// checkNameFree ignores case and allows the user with the ID to keep the name.
 func checkNameFree(ctx context.Context, tx *sql.Tx, name string, userID int64) error {
 	var taken bool
-	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE name = ? AND id <> ?)`, name, userID).Scan(&taken); err != nil {
+	if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM users WHERE fold_case(name) = fold_case(?) AND id <> ?)`, name, userID).Scan(&taken); err != nil {
 		return err
 	}
 	if taken {

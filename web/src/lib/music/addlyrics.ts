@@ -4,12 +4,15 @@ import { isPlayable } from './chords';
 import { detectChords, type BarNotes } from './detect';
 import { lyricsSheet } from './lyrics';
 import { parseSheet } from './sheet';
+import type { Syllable } from './writtenlyrics';
 
 /** The score that the chords came from. */
 export interface ChordSource {
   bars: BarNotes[];
   /** Index of the track that is sung, if there is one. */
   melody?: number;
+  /** What the file says is sung. */
+  syllables?: Syllable[];
 }
 
 interface ChordOnlySheet {
@@ -59,7 +62,7 @@ const guessedPart = new RegExp(`^${t.sections.part('[A-Z]')}$`);
  */
 export function addLyrics(content: string, lyrics: string, source?: ChordSource): string {
   const { chords, sections } = readChordOnly(content) ?? { chords: [], sections: new Map<number, string>() };
-  if (source) return lyricsSheet(source.bars, lyrics, source.melody, chordsByBar(chords, source));
+  if (source) return lyricsSheet(source.bars, lyrics, source.melody, chordsByBar(chords, source), source.syllables);
   const bars = chords.map((_, i): BarNotes => {
     const section = sections.get(i) ?? '';
     // Verse and chorus say more than "Part A".
