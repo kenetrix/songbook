@@ -1,5 +1,5 @@
-// Measures what a page of sheet music looks like, to show it straight and
-// without the gray of a photo.
+// Measures what a page of sheet music looks like, to show it straight, without
+// the gray of a photo and without empty margins.
 
 /** Below this it is no longer paper in a poor light, but a dark picture. */
 const DARKEST_PAPER = 0.4;
@@ -72,8 +72,97 @@ export function skewOf({ tones, width, height }: GrayImage): number {
   return Math.abs(degrees) < SMALLEST_SKEW ? 0 : degrees;
 }
 
+/** Part of a page, as fractions of its width and height. */
+export interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const wholePage: Box = { left: 0, top: 0, width: 1, height: 1 };
+
+/** First and last position with more than a speck of ink. */
+function extent(ink: Uint32Array, from = 0, to = ink.length): [number, number] | undefined {
+  const SPECK = 2;
+  const part = ink.subarray(from, to);
+  const first = part.findIndex((count) => count > SPECK);
+  return first < 0 ? undefined : [from + first, from + part.findLastIndex((count) => count > SPECK) + 1];
+}
+
+/** Where the music is once the page has been turned straight, without a page number. */
+export function contentBox({ tones, width, height }: GrayImage, skew: number): Box {
+  // Ink is darker than the paper on both sides of it, unlike a shadow or the edge of the sheet.
+  const REACH = 6;
+  const cos = Math.cos((skew * Math.PI) / 180);
+  const sin = Math.sin((skew * Math.PI) / 180);
+  const points: [number, number][] = [];
+  for (let y = REACH; y < height - REACH; y++) {
+    for (let x = REACH; x < width - REACH; x++) {
+      const i = y * width + x;
+      const upright = Math.min(tones[i - REACH * width]!, tones[i + REACH * width]!);
+      const across = Math.min(tones[i - REACH]!, tones[i + REACH]!);
+      if (Math.max(upright, across) - tones[i]! < 0.15) continue;
+      const dx = x - width / 2;
+      const dy = y - height / 2;
+      const turnedX = Math.round(dx * cos + dy * sin + width / 2);
+      const turnedY = Math.round(dy * cos - dx * sin + height / 2);
+      if (turnedX >= 0 && turnedX < width && turnedY >= 0 && turnedY < height) points.push([turnedX, turnedY]);
+    }
+  }
+
+  const columnsBetween = (top: number, bottom: number) => {
+    const columns = new Uint32Array(width);
+    for (const [x, y] of points) if (y >= top && y < bottom) columns[x]!++;
+    return extent(columns);
+  };
+  const rows = new Uint32Array(height);
+  for (const [, y] of points) rows[y]!++;
+  const found = extent(rows);
+  if (!found) return wholePage;
+  let [top, bottom] = found;
+
+  /** Something as small as a number, close to the edge of the page and far from everything else. */
+  const isPageNumber = (start: number, end: number, gap: number) => {
+    const columns = columnsBetween(start, end);
+    return gap > 0.02 * height && end - start < 0.03 * height && (!columns || columns[1] - columns[0] < 0.06 * width);
+  };
+  const isEmpty = (y: number) => rows[y]! <= 2;
+  /** Next row that is empty or not, seen from another one. Without one it lies just outside. */
+  const next = (from: number, step: 1 | -1, empty: boolean) => {
+    let y = from;
+    while (y >= top && y < bottom && isEmpty(y) !== empty) y += step;
+    return y;
+  };
+  const lastInk = next(next(bottom - 1, -1, true), -1, false);
+  const lastStart = next(bottom - 1, -1, true) + 1;
+  if (lastStart > 0.85 * height && isPageNumber(lastStart, bottom, lastStart - lastInk)) bottom = lastInk + 1;
+  const firstEnd = next(top, 1, true);
+  const firstInk = next(firstEnd, 1, false);
+  if (firstEnd < 0.15 * height && isPageNumber(top, firstEnd, firstInk - firstEnd)) top = firstInk;
+
+  const columns = columnsBetween(top, bottom);
+  if (!columns) return wholePage;
+  const margin = 0.015 * width;
+  // A few notes alone must not become huge.
+  const boxWidth = Math.min(width, Math.max(0.6 * width, columns[1] - columns[0] + 2 * margin));
+  const left = Math.min(width - boxWidth, Math.max(0, (columns[0] + columns[1] - boxWidth) / 2));
+  const boxTop = Math.max(0, top - margin);
+  const boxBottom = Math.min(height, bottom + margin);
+  return { left: left / width, top: boxTop / height, width: boxWidth / width, height: (boxBottom - boxTop) / height };
+}
+
+export interface PageLook {
+  /** Brightness of the paper. */
+  paper: number;
+  skew: number;
+  box: Box;
+  /** Width divided by height of the box. */
+  ratio: number;
+}
+
 /** Measures a loaded image. */
-export function measurePage(image: HTMLImageElement): { paper: number; skew: number } {
+export function measurePage(image: HTMLImageElement): PageLook {
   const canvas = document.createElement('canvas');
   // Enough to tell staff lines apart, and still quick on a phone.
   const scale = Math.min(1, 1000 / Math.max(image.naturalWidth, image.naturalHeight));
@@ -82,5 +171,8 @@ export function measurePage(image: HTMLImageElement): { paper: number; skew: num
   const context = canvas.getContext('2d', { willReadFrequently: true })!;
   context.drawImage(image, 0, 0, width, height);
   const tones = grayOf(context.getImageData(0, 0, width, height).data);
-  return { paper: paperTone(tones), skew: skewOf({ tones, width, height }) };
+  const gray = { tones, width, height };
+  const skew = skewOf(gray);
+  const box = contentBox(gray, skew);
+  return { paper: paperTone(tones), skew, box, ratio: (box.width * width) / (box.height * height) };
 }

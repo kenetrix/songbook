@@ -41,6 +41,7 @@ type songInputJSON struct {
 	Artist       string            `json:"artist"`
 	Note         string            `json:"note"`
 	Tags         []string          `json:"tags"`
+	Instruments  []song.Instrument `json:"instruments"`
 	Arrangements []arrangementJSON `json:"arrangements"`
 }
 
@@ -57,7 +58,7 @@ type songJSON struct {
 }
 
 func (in songInputJSON) toSong(id int64) song.Song {
-	out := song.Song{ID: id, Title: in.Title, Artist: in.Artist, Note: in.Note, Tags: in.Tags}
+	out := song.Song{ID: id, Title: in.Title, Artist: in.Artist, Note: in.Note, Tags: in.Tags, Instruments: in.Instruments}
 	for _, a := range in.Arrangements {
 		out.Arrangements = append(out.Arrangements, song.Arrangement(a))
 	}
@@ -67,7 +68,7 @@ func (in songInputJSON) toSong(id int64) song.Song {
 func fromSong(s song.Song) songJSON {
 	out := songJSON{
 		ID:            s.ID,
-		songInputJSON: songInputJSON{Title: s.Title, Artist: s.Artist, Note: s.Note, Tags: s.Tags, Arrangements: []arrangementJSON{}},
+		songInputJSON: songInputJSON{Title: s.Title, Artist: s.Artist, Note: s.Note, Tags: s.Tags, Instruments: s.Instruments, Arrangements: []arrangementJSON{}},
 		Favorite:      s.Favorite,
 		Status:        s.Status,
 		ReviewNote:    s.ReviewNote,

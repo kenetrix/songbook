@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import type { Arrangement } from '../lib/api/types';
+  import type { Arrangement, Instrument } from '../lib/api/types';
   import { t } from '../lib/i18n';
   import { formatTuning, guitarTunings, parseTuning, stringNames, tuningName, type Pitches } from '../lib/music/tuning';
   import ArrangementView from './ArrangementView.svelte';
@@ -9,6 +9,8 @@
 
   interface Props {
     arrangement: Arrangement;
+    /** Those of the song. */
+    instruments: Instrument[];
     /** Whether the name matters, because there may be several tracks to tell apart. */
     named: boolean;
     /** Set if lyrics can be added to the chords. */
@@ -17,16 +19,17 @@
     busy: boolean;
   }
 
-  let { arrangement = $bindable(), named, onaddlyrics, onaddpages, busy }: Props = $props();
+  let { arrangement = $bindable(), instruments, named, onaddlyrics, onaddpages, busy }: Props = $props();
   let preview = $state(false);
 
   // A file may contain a tuning without a name, which must stay available.
   const imported = untrack(() => parseTuning(arrangement.tuning));
   const tunings: Pitches[] = [...Object.values(guitarTunings), ...(tuningName(imported) ? [] : [imported])];
 
+  const forGuitar = $derived(arrangement.kind === 'score' ? arrangement.instrument === 'guitar' : instruments.includes('guitar'));
   const fromFile = $derived(arrangement.kind === 'score' || arrangement.kind === 'pages');
   const placeholder = $derived(
-    arrangement.kind === 'tab' ? t.editor.tabPlaceholder : t.editor.chordsPlaceholder,
+    { lyrics: t.editor.lyricsPlaceholder, tab: t.editor.tabPlaceholder }[arrangement.kind as string] ?? t.editor.chordsPlaceholder,
   );
 </script>
 
@@ -34,38 +37,31 @@
   {#if named}
     <label>{t.editor.name} <input bind:value={arrangement.name} placeholder={t.editor.namePlaceholder} maxlength="200" /></label>
   {/if}
-  <!-- Text tabs are for guitar only. -->
-  {#if arrangement.kind !== 'tab'}
+  {#if arrangement.kind !== 'lyrics'}
+    <label>{t.editor.key} <input bind:value={arrangement.key} placeholder={t.editor.keyPlaceholder} maxlength="200" autocapitalize="off" /></label>
     <label>
-      {t.editor.instrument}
-      <select bind:value={arrangement.instrument}>
-        {#each Object.entries(t.instruments) as [value, label] (value)}<option {value}>{label}</option>{/each}
-      </select>
-    </label>
-  {/if}
-  <label>{t.editor.key} <input bind:value={arrangement.key} placeholder={t.editor.keyPlaceholder} maxlength="200" autocapitalize="off" /></label>
-  <label>
-    {t.editor.tempo}
-    <input
-      type="number" inputmode="numeric" min="0" max="400" placeholder={t.editor.optional}
-      bind:value={() => arrangement.tempo || null, (v) => (arrangement.tempo = v ?? 0)}
-    />
-  </label>
-  {#if arrangement.instrument === 'guitar'}
-    <label>
-      {t.editor.capo}
+      {t.editor.tempo}
       <input
-        type="number" inputmode="numeric" min="0" max="12" placeholder={t.editor.noCapo}
-        bind:value={() => arrangement.capo || null, (v) => (arrangement.capo = v ?? 0)}
+        type="number" inputmode="numeric" min="0" max="400" placeholder={t.editor.optional}
+        bind:value={() => arrangement.tempo || null, (v) => (arrangement.tempo = v ?? 0)}
       />
     </label>
-    {#if arrangement.kind !== 'score'}
+    {#if forGuitar}
       <label>
-        {t.tuning.title}
-        <select bind:value={arrangement.tuning}>
-          {#each tunings as pitches (pitches)}<option value={formatTuning(pitches)}>{t.tuning.label(tuningName(pitches), stringNames(pitches))}</option>{/each}
-        </select>
+        {t.editor.capo}
+        <input
+          type="number" inputmode="numeric" min="0" max="12" placeholder={t.editor.noCapo}
+          bind:value={() => arrangement.capo || null, (v) => (arrangement.capo = v ?? 0)}
+        />
       </label>
+      {#if arrangement.kind !== 'score'}
+        <label>
+          {t.tuning.title}
+          <select bind:value={arrangement.tuning}>
+            {#each tunings as pitches (pitches)}<option value={formatTuning(pitches)}>{t.tuning.label(tuningName(pitches), stringNames(pitches))}</option>{/each}
+          </select>
+        </label>
+      {/if}
     {/if}
   {/if}
 </div>
@@ -74,7 +70,7 @@
   <PagesFields bind:pages={arrangement.pages} onadd={onaddpages} disabled={busy} />
 {:else if fromFile}
   <p class="muted">{t.score.source(arrangement.track + 1)}</p>
-  <ArrangementView {arrangement} empty="" />
+  <ArrangementView {arrangement} {instruments} empty="" />
 {:else}
   {#if onaddlyrics}
     <button type="button" class="button lyrics" onclick={onaddlyrics}><Icon name="plus" />{t.editor.addLyrics}</button>
@@ -90,12 +86,13 @@
       spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"
     ></textarea>
     <section aria-label={t.editor.preview}>
-      <ArrangementView {arrangement} empty={t.editor.previewEmpty} />
+      <ArrangementView {arrangement} {instruments} capo={forGuitar ? arrangement.capo : 0} empty={t.editor.previewEmpty} />
     </section>
   </div>
 {/if}
 
 <style>
+  .grid:empty { display: none; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.75rem; }
   @media (min-width: 60rem) { .lyrics { justify-self: start; } }
   .switch { display: flex; gap: 0.5rem; }

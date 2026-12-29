@@ -31,11 +31,15 @@ func (s *Song) normalize() {
 	s.Artist = strings.TrimSpace(s.Artist)
 	s.Note = strings.TrimSpace(s.Note)
 	s.Tags = normalizeTags(s.Tags)
+	s.Instruments = s.completeInstruments()
 	for i := range s.Arrangements {
 		a := &s.Arrangements[i]
 		a.Name = strings.TrimSpace(a.Name)
 		a.Key = strings.TrimSpace(a.Key)
 		a.Content = strings.ReplaceAll(a.Content, "\r\n", "\n")
+		if a.Kind != Score && len(s.Instruments) > 0 {
+			a.Instrument = s.Instruments[0]
+		}
 		if a.Instrument != Guitar {
 			a.Capo, a.Tuning = 0, ""
 		}
@@ -50,6 +54,22 @@ func (s *Song) normalize() {
 			a.Pages = nil
 		}
 	}
+}
+
+// completeInstruments adds what tabs and tracks need and puts the guitar first.
+// Without a choice the instruments follow from the arrangements.
+func (s *Song) completeInstruments() []Instrument {
+	chosen := slices.Clone(s.Instruments)
+	for _, a := range s.Arrangements {
+		switch {
+		case a.Kind == Tab:
+			chosen = append(chosen, Guitar)
+		case a.Kind == Score || len(s.Instruments) == 0:
+			chosen = append(chosen, a.Instrument)
+		}
+	}
+	slices.Sort(chosen)
+	return slices.Compact(chosen)
 }
 
 // normalizeTags drops empty tags and those that differ only in case or spacing.
@@ -87,6 +107,11 @@ func (s *Song) validate() error {
 			return err
 		}
 	}
+	for _, name := range s.Instruments {
+		if name != Guitar && name != Piano {
+			return validation.New("instruments", validation.UnknownValue)
+		}
+	}
 	for i := range s.Arrangements {
 		if err := s.Arrangements[i].validate(fmt.Sprintf("arrangements.%d.", i)); err != nil {
 			return err
@@ -103,7 +128,7 @@ func (a *Arrangement) validate(prefix string) error {
 		return validation.New(prefix+"tuning", validation.UnknownValue)
 	}
 	switch a.Kind {
-	case Chords, Tab:
+	case Lyrics, Chords, Tab:
 	case Pages:
 		if len(a.Pages) == 0 {
 			return validation.New(prefix+"pages", validation.Required)

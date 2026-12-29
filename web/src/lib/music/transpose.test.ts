@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseSheet } from './sheet';
-import { transposeKey, transposeSheet } from './transpose';
+import { transposeChord, transposeKey, transposeSheet } from './transpose';
 
 const chords = (source: string, semitones: number) =>
   transposeSheet(parseSheet(source), semitones)
@@ -40,4 +40,10 @@ describe('transposeKey', () => {
     'moves %s by %i to %s', (key, semitones, expected) => expect(transposeKey(key, semitones)).toBe(expected),
   );
   it('admits what it does not understand', () => expect(transposeKey('Dorisch', 1)).toBeUndefined());
+});
+
+it('moves a single chord', () => {
+  expect(transposeChord('G', 2)).toBe('A');
+  expect(transposeChord('Am7/G', 3)).toBe('Cm7/Bb');
+  expect(transposeChord('F#m', 0)).toBe('F#m');
 });

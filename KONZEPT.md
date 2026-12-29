@@ -13,6 +13,7 @@ Ein **Song** ist das Stück selbst. Eine **Version** ist das, was du spielst. Da
 | Status | freigegeben, wartet auf Freigabe, abgelehnt |
 | Angefragt von, Begründung | nur bei Anfragen |
 | Notiz | freier Text |
+| Instrumente | Gitarre, Klavier oder beides, mindestens eines |
 | Tags | bis zu 20, für alle gleich, vom Admin gepflegt |
 | Angelegt, geändert | automatisch |
 
@@ -20,7 +21,6 @@ Ein **Song** ist das Stück selbst. Eine **Version** ist das, was du spielst. Da
 | Feld | Bedeutung |
 |---|---|
 | Name | z. B. „Akkorde einfach“ |
-| Instrument | Gitarre oder Klavier |
 | Art | Akkorde/Text, Text-Tab, Noten (MusicXML, Guitar Pro), Notenblatt (PDF/Foto) |
 | Inhalt | Text oder Datei mit Spur; beim Notenblatt die Bilder der Seiten in ihrer Reihenfolge |
 | Tonart, Tempo, Capo | optional, Capo nur bei Gitarre |
@@ -87,8 +87,8 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 - Beim Mitscrollen bleibt das Display an. Von Hand scrollen geht jederzeit, danach läuft es von dort weiter.
 - **Tonhöhe** ändert, wie hoch der Song klingt. **Capo** ändert nur die Griffe, der Klang bleibt gleich. Beides gibt es für Text mit Akkorden, Capo nur bei Gitarre. Tabs und Noten lassen sich nicht transponieren.
 - **Stimmung:** Weicht sie vom Standard ab, steht sie auffällig über Tabs und Akkorden. Die Griffbilder werden für diese Stimmung berechnet und nennen die Saiten.
-- Akkord antippen öffnet unten das Griffbild bzw. die Klaviertasten.
-- Bei mehreren Versionen steht oben ein Umschalter: Songtext, Akkorde, Tab, Noten, Notenblatt. Jede gibt es höchstens einmal. Enthält eine mehrere Spuren (oder Varianten der Akkorde), wählt man sie darunter. Songs öffnen mit den Akkorden. Der Songtext entsteht aus den Akkorden und wird nicht eigens gespeichert.
+- Akkord antippen öffnet unten das Griffbild bzw. die Klaviertasten. Ist der Song für beide Instrumente, schaltet man dort um; die App merkt sich die Wahl. Bei einem Capo zeigt das Klavier den klingenden Akkord.
+- Bei mehreren Versionen steht oben ein Umschalter: Songtext, Akkorde, Tab, Noten, Notenblatt. Jede gibt es höchstens einmal. Enthält eine mehrere Spuren (oder Varianten der Akkorde), wählt man sie darunter. Songs öffnen mit den Akkorden. Der Songtext entsteht aus den Akkorden, solange niemand einen eigenen anlegt.
 - Das Instrument bestimmt die Ansicht importierter Dateien: Gitarre zeigt Tabs, Klavier Noten. Einen Umschalter gibt es nicht.
 - Getippte Songs zeigen bei beiden Instrumenten Text mit Akkorden, beim Klavier mit Tastenbild statt Griffbild. Text-Tabs gibt es nur für Gitarre.
 - Notensystem: Zeilen brechen passend zur Bildschirmbreite um, Querformat zeigt mehr Takte.
@@ -97,10 +97,10 @@ Unten am Handy liegen die Tabs **Songs**, **Instrument** und **Konto**. Auf Tabl
 - **Instrument:** Ein Tipp auf den Tab öffnet vier runde Knöpfe: Gitarre, Bass, Klavier, Metronom. Die ersten drei öffnen das passende Stimmgerät. Beim Verlassen gehen Mikrofon und Klick aus.
   - Stimmgerät: füllt genau einen Bildschirm, alles wächst bis zu einer natürlichen Größe mit; unten links die Stimmung, rechts daneben der Startknopf; Rundskala mit Zeiger, Farbe je nach Abweichung, gestimmte Saiten bekommen einen Haken; erkennt die Saite selbst, je drei Stimmungen für Gitarre und Bass und „Alle Töne“; beim Klavier zeigt eine Tastatur den erkannten Ton; Kammerton 440 Hz.
   - Metronom: schwingendes Pendel und nummerierte Schläge; 30 bis 240 Schläge/Min., 2 bis 6 Schläge pro Takt, Tempo durch Tippen.
-- **Bearbeiten:** Oben steht die Version, darunter in einem Rahmen die gewählte Spur. Beide lassen sich getrennt entfernen. Eine Art muss man nicht wählen: „Akkorde eintippen“ und „Tab eintippen“ legen sie fest. Abbrechen und Speichern liegen immer sichtbar am unteren Rand; am Handy Umschalter Text/Vorschau, am PC beides nebeneinander. Hat eine Version nur Akkorde, lässt sich der Songtext nachträglich einfügen.
-- **Import:** Die App beschreibt jede Spur (Akkordgitarre, Zupfgitarre, Sologitarre, Bass, Klavier, Gesang), empfiehlt eine und zeigt auf Wunsch die ersten Takte. Der Dialog ist nach den Versionen gegliedert, die entstehen: „Akkorde“, „Tab“ mit allen Gitarrenspuren, „Noten“ mit allen Klavierspuren. Alle Gitarrenspuren sind vorausgewählt, die empfohlene öffnet sich zuerst. Weitere Spuren lassen sich später beim Bearbeiten aus derselben Datei holen.
+- **Bearbeiten:** Oben beim Titel wählt man „Gitarre“, „Klavier“ oder beides, mindestens eines. Tabs bringen „Gitarre“ mit, Noten „Klavier“. Darunter folgt die Auswahl der Version, dann in einem Rahmen die gewählte Spur. Beide lassen sich getrennt entfernen. Vorhandene und fehlende Versionen stehen in einer Reihe: „+ Songtext“, „+ Akkorde“ und „+ Tab“ legen eine neue an. Songtext und Akkorde beginnen dabei mit dem Text, den der Song schon hat. Abbrechen und Speichern liegen immer sichtbar am unteren Rand; am Handy Umschalter Text/Vorschau, am PC beides nebeneinander. Hat eine Version nur Akkorde, lässt sich der Songtext nachträglich einfügen.
+- **Import:** Ein Knopf für alles, ob Guitar Pro, MusicXML, Text, PDF oder Fotos; die App erkennt die Art. Sie beschreibt jede Spur (Akkordgitarre, Zupfgitarre, Sologitarre, Bass, Klavier, Gesang), empfiehlt eine und zeigt auf Wunsch die ersten Takte. Der Dialog ist nach den Versionen gegliedert, die entstehen: „Akkorde“, „Tab“ mit allen Gitarrenspuren, „Noten“ mit allen Klavierspuren. Alle Gitarrenspuren sind vorausgewählt, die empfohlene öffnet sich zuerst. Weitere Spuren lassen sich später beim Bearbeiten aus derselben Datei holen.
   Ablauf: Datei wählen, erkannte Angaben prüfen, auf Wunsch Songtext einfügen (die App setzt die Akkorde darüber), speichern. Stehen Text und Akkorde schon in der Datei, übernimmt die App sie. ChordPro- und Textdateien füllen Titel, Künstler, Tonart, Tempo und Capo aus.
-- **Notenblätter:** Fotos aufnehmen oder PDFs wählen, Seiten sortieren, ergänzen, entfernen; höchstens 50 Seiten je Version. Beim Spielen erscheinen sie wie der Rest der App: Bleistift auf Papier oder Kreide auf der Tafel, und schiefe Seiten werden gerade gedreht. „Original“ zeigt sie unverändert.
+- **Notenblätter:** Fotos aufnehmen oder PDFs wählen, Seiten sortieren, ergänzen, entfernen; höchstens 50 Seiten je Version. Beim Spielen erscheinen sie wie der Rest der App: Bleistift auf Papier oder Kreide auf der Tafel, schiefe Seiten werden gerade gedreht, leere Ränder und Seitenzahlen fallen weg. „Original“ zeigt sie unverändert.
 - **Anfragen:** Mitglieder sehen ihre eigenen mit Status, der Admin alle offenen. Die Zahl offener Anfragen steht beim Admin am Tab „Konto“.
 - **Nutzer (nur Admin):** einladen, Passwort zurücksetzen, löschen.
 - **Einladung:** Name und Passwort wählen, danach direkt angemeldet.

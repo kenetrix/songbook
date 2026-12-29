@@ -4,7 +4,10 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
+
+	"songbook/internal/song"
 )
 
 // The single account of version 1 must survive as admin with its favorites.
@@ -44,7 +47,8 @@ func TestMigrationFromSingleAccount(t *testing.T) {
 	}
 	songs := NewSongs(db)
 	liked, err := songs.Get(ctx, user.ID, 1)
-	if err != nil || !liked.Favorite || liked.Status != "published" || len(liked.Arrangements) != 1 {
+	if err != nil || !liked.Favorite || liked.Status != "published" || len(liked.Arrangements) != 1 ||
+		!slices.Equal(liked.Instruments, []song.Instrument{song.Guitar}) {
 		t.Fatalf("song=%+v err=%v", liked, err)
 	}
 	if other, _ := songs.Get(ctx, user.ID, 2); other.Favorite {

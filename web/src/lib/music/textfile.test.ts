@@ -11,6 +11,11 @@ test('recognizes tablature', () => {
   expect(readTextSong('e|--0--2--|\n\nAm   C\nLa   la').kind).toBe('chords');
 });
 
+test('recognizes lyrics without chords', () => {
+  expect(readTextSong('La la la\nLa la').kind).toBe('lyrics');
+  expect(readTextSong('Am G C').kind).toBe('chords');
+});
+
 test('decodes old encodings and leaves other files alone', () => {
   expect(decodeText(new Uint8Array([0x46, 0xfc, 0x72]))).toBe('Für');
   expect(decodeText(new TextEncoder().encode('<?xml version="1.0"?>'))).toBeUndefined();

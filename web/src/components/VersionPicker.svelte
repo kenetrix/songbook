@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { t } from '../lib/i18n';
   import { hasTrack, type Version, type VersionType } from '../lib/labels';
 
@@ -8,10 +9,12 @@
     /** Position of the shown arrangement. */
     selected: number;
     onchoose: (type: VersionType, position: number) => void;
+    /** Further buttons behind the versions. */
+    children?: Snippet;
   }
 
   /** Chooses a version of a song. */
-  let { versions, current, selected, onchoose }: Props = $props();
+  let { versions, current, selected, onchoose, children }: Props = $props();
 
   /** The track last shown of each version. */
   const lastTracks: Partial<Record<VersionType, number>> = {};
@@ -24,13 +27,14 @@
   }
 </script>
 
-{#if versions.length > 1}
+{#if versions.length > 1 || children}
   <div class="choices" role="group" aria-label={t.song.version}>
     {#each versions as version (version.type)}
       <button type="button" class="button" aria-pressed={version.type === current?.type} onclick={() => show(version)}>
         {t.versions[version.type]}
       </button>
     {/each}
+    {@render children?.()}
   </div>
 {/if}
 

@@ -1,7 +1,7 @@
 // Counterpart of the JSON types in internal/httpapi (songs, requests, users).
 
 export type Instrument = 'guitar' | 'piano';
-export type Kind = 'chords' | 'tab' | 'score' | 'pages';
+export type Kind = 'lyrics' | 'chords' | 'tab' | 'score' | 'pages';
 
 export interface SongSummary {
   id: number;
@@ -16,6 +16,7 @@ export interface Arrangement {
   /** 0 until the arrangement has been saved. */
   id: number;
   name: string;
+  /** Only matters for the kind score. Everything else is for all instruments of the song. */
   instrument: Instrument;
   kind: Kind;
   content: string;
@@ -38,6 +39,8 @@ export interface SongInput {
   note: string;
   /** Free keywords, the same for everybody. */
   tags: string[];
+  /** What the song can be played on, at least one. */
+  instruments: Instrument[];
   arrangements: Arrangement[];
 }
 

@@ -29,6 +29,10 @@ function move(chord: string, semitones: number, names: string[]): string {
   return chord.replace(BASS, moved).replace(ROOT, moved);
 }
 
+/** Moves a single chord. */
+export const transposeChord = (chord: string, semitones: number): string =>
+  mod12(semitones) === 0 ? chord : move(chord, semitones, spellingFor(chord, semitones));
+
 /** Moves a key like "Am" or "F# major". Returns undefined if it is not understood. */
 export function transposeKey(key: string, semitones: number): string | undefined {
   if (mod12(semitones) === 0) return key;

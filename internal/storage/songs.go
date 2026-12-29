@@ -24,8 +24,8 @@ func (r *Songs) List(ctx context.Context, userID int64, f song.Filter) ([]song.S
 		SELECT s.id, s.title, s.artist, f.song_id IS NOT NULL,
 		       COALESCE((SELECT a.key FROM arrangements a
 		                 WHERE a.song_id = s.id ORDER BY a.position LIMIT 1), ''),
-		       COALESCE((SELECT group_concat(DISTINCT a.instrument) FROM arrangements a
-		                 WHERE a.song_id = s.id), '')
+		       COALESCE((SELECT group_concat(i.name) FROM song_instruments i
+		                 WHERE i.song_id = s.id), '')
 		FROM songs s
 		LEFT JOIN favorites f ON f.song_id = s.id AND f.user_id = ?`
 	where := []string{"s.status = 'published'"}
@@ -35,7 +35,7 @@ func (r *Songs) List(ctx context.Context, userID int64, f song.Filter) ([]song.S
 		args = append(args, prefixQuery(f.Query))
 	}
 	if f.Instrument != "" {
-		where = append(where, "EXISTS (SELECT 1 FROM arrangements a WHERE a.song_id = s.id AND a.instrument = ?)")
+		where = append(where, "EXISTS (SELECT 1 FROM song_instruments i WHERE i.song_id = s.id AND i.name = ?)")
 		args = append(args, f.Instrument)
 	}
 	if f.Tag != "" {
@@ -121,6 +121,13 @@ func (r *Songs) Get(ctx context.Context, userID, id int64) (song.Song, error) {
 	if s.Tags, err = r.texts(ctx, `SELECT name FROM song_tags WHERE song_id = ? ORDER BY name`, id); err != nil {
 		return song.Song{}, err
 	}
+	instruments, err := r.texts(ctx, `SELECT name FROM song_instruments WHERE song_id = ? ORDER BY name`, id)
+	if err != nil {
+		return song.Song{}, err
+	}
+	for _, name := range instruments {
+		s.Instruments = append(s.Instruments, song.Instrument(name))
+	}
 	s.PlaySettings, err = r.playSettings(ctx, userID, id)
 	return s, err
 }
@@ -156,6 +163,18 @@ func replaceTags(ctx context.Context, tx *sql.Tx, songID int64, tags []string) e
 	}
 	for _, tag := range tags {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO song_tags (song_id, name) VALUES (?, ?)`, songID, tag); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func replaceInstruments(ctx context.Context, tx *sql.Tx, songID int64, instruments []song.Instrument) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM song_instruments WHERE song_id = ?`, songID); err != nil {
+		return err
+	}
+	for _, name := range instruments {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO song_instruments (song_id, name) VALUES (?, ?)`, songID, name); err != nil {
 			return err
 		}
 	}
@@ -206,6 +225,9 @@ func (r *Songs) Create(ctx context.Context, s song.Song) (int64, error) {
 				return err
 			}
 		}
+		if err := replaceInstruments(ctx, tx, id, s.Instruments); err != nil {
+			return err
+		}
 		return replaceTags(ctx, tx, id, s.Tags)
 	})
 	return id, err
@@ -231,6 +253,9 @@ func (r *Songs) Update(ctx context.Context, s song.Song) error {
 			if err != nil {
 				return err
 			}
+		}
+		if err := replaceInstruments(ctx, tx, s.ID, s.Instruments); err != nil {
+			return err
 		}
 		return replaceTags(ctx, tx, s.ID, s.Tags)
 	})

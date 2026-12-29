@@ -31,7 +31,7 @@ func newRepo(t *testing.T) *storage.Songs {
 
 func add(t *testing.T, repo *storage.Songs, title, artist string, instruments ...song.Instrument) int64 {
 	t.Helper()
-	s := song.Song{Title: title, Artist: artist, Status: song.Published, CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	s := song.Song{Title: title, Artist: artist, Status: song.Published, Instruments: instruments, CreatedAt: time.Now(), UpdatedAt: time.Now()}
 	for _, i := range instruments {
 		s.Arrangements = append(s.Arrangements, song.Arrangement{Instrument: i, Kind: song.Chords, Key: "Am"})
 	}

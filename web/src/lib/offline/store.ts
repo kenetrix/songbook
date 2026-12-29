@@ -19,7 +19,11 @@ export const isSupported = 'caches' in globalThis && 'serviceWorker' in navigato
 export async function loadLibrary(): Promise<Library | undefined> {
   if (!isSupported) return undefined;
   const saved = await caches.match(LIBRARY, { cacheName: CACHE });
-  return saved && ((await saved.json()) as Library);
+  if (!saved) return undefined;
+  const library = (await saved.json()) as Library;
+  // Copies made before version 1.4.2 do not contain the instruments of the song.
+  for (const song of library.songs) song.instruments ??= [...new Set(song.arrangements.map((a) => a.instrument))];
+  return library;
 }
 
 export async function saveLibrary(library: Library) {

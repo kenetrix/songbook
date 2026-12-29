@@ -218,6 +218,8 @@ export const de = {
   },
 
   chord: {
+    instrument: 'Akkord zeigen für',
+    sounding: (name: string, capo: number) => `Klingt durch Capo ${capo} als ${name}`,
     notes: (notes: string[]) => `Töne: ${notes.join(', ')}`,
     fingerings: (name: string, count: number) => (count > 1 ? `Verschiedene Griffe für ${name}` : `Griff für ${name}`),
     guitar: (name: string, frets: (number | null)[]) => `Griff für ${name}: ${frets.map((f) => f ?? 'x').join(' ')}`,
@@ -239,8 +241,8 @@ export const de = {
   },
 
   score: {
-    import: 'Datei importieren',
-    importHint: 'Dateien: Guitar Pro, MusicXML, ChordPro oder Text. Oder gib den Song unten selbst ein.',
+    import: 'Importieren',
+    importHint: 'Guitar Pro, MusicXML, ChordPro, Text, PDF oder Fotos. Oder gib den Song unten selbst ein.',
     addMoreTracks: 'Weitere Spuren hinzufügen',
     noMoreTracks: 'Alle Spuren der Datei sind schon dabei.',
     trackName: 'Name der Spur',
@@ -292,7 +294,6 @@ export const de = {
   },
 
   pages: {
-    import: 'PDF oder Fotos',
     add: 'Seiten hinzufügen',
     preparing: (page: number) => `Seite ${page} wird vorbereitet …`,
     uploading: (page: number, count: number) => `Seite ${page} von ${count} wird hochgeladen …`,
@@ -325,7 +326,6 @@ export const de = {
     note: 'Notiz',
     tags: 'Tags',
     tagsPlaceholder: 'z. B. Lagerfeuer',
-    instrumentTagsHint: 'Gitarre und Klavier ergeben sich aus den Versionen des Songs.',
     knownTags: 'Vorhandene Tags',
     addTag: (tag: string) => `Tag ${tag} hinzufügen`,
     removeTag: (tag: string) => `Tag ${tag} entfernen`,
@@ -335,12 +335,11 @@ export const de = {
     addLyricsHint: 'Die App setzt die vorhandenen Akkorde über den Text. Bitte prüfe das Ergebnis vor dem Speichern.',
     insertLyrics: 'Einfügen',
     replacesChords: 'Du hast Akkorde ergänzt oder entfernt. Sie werden durch die aus der importierten Datei ersetzt.',
-    typeChords: 'Akkorde eintippen',
-    typeTab: 'Tab eintippen',
+    addVersion: (type: VersionType) => `Version „${versions[type]}“ hinzufügen`,
     version: (type: VersionType) => `Version „${versions[type]}“`,
     versionHints: {
-      lyrics: '',
-      chords: 'Akkorde mit Songtext. Den reinen Songtext zeigt die App daraus als eigene Version.',
+      lyrics: 'Nur der Text, ohne Akkorde.',
+      chords: 'Akkorde mit Songtext. Den Text allein zeigt die App auch ohne eigene Version „Songtext“.',
       tab: 'Alle Gitarrenspuren des Songs. Beim Spielen wählst du die Spur aus.',
       notes: 'Alle Klavierspuren des Songs. Beim Spielen wählst du die Spur aus.',
       pages: 'Seiten aus PDFs oder Fotos.',
@@ -371,6 +370,8 @@ export const de = {
       confirm: 'Löschen',
     }),
     instrument: 'Instrument',
+    requiredInstruments: (names: Instrument[]) =>
+      names.map((name) => `${instruments[name]} gehört dazu, weil es ${name === 'guitar' ? 'Tabs' : 'Noten'} gibt.`).join(' '),
     name: 'Name',
     namePlaceholder: 'z. B. Einfach',
     optional: 'optional',
@@ -383,6 +384,7 @@ export const de = {
     text: 'Text',
     preview: 'Vorschau',
     content: 'Inhalt',
+    lyricsPlaceholder: 'Eine Zeile pro Textzeile,\nLeerzeile zwischen den Strophen',
     tabPlaceholder: 'e|--0--2--3--|\nB|--1--3--0--|',
     chordsPlaceholder:
       'Akkorde über den Text schreiben:\n\nAm        F\nErste Zeile\n\noder in Klammern: [Am]Erste [F]Zeile',

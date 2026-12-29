@@ -7,7 +7,7 @@ const arrangement = (patch: Partial<Arrangement>): Arrangement => ({
 });
 const song = (id: number, title: string, artist: string, ...arrangements: Partial<Arrangement>[]): Song => ({
   id, title, artist, note: '', tags: id === 1 ? ['Übung', 'Klassik'] : ['Gospel'], favorite: true, status: 'published', reviewNote: '', createdAt: '', updatedAt: '',
-  arrangements: arrangements.map(arrangement), playSettings: {},
+  instruments: [arrangements[0]!.instrument ?? 'guitar'], arrangements: arrangements.map(arrangement), playSettings: {},
 });
 const songs = [
   song(1, 'Für Elise', 'Beethoven', { instrument: 'piano', kind: 'pages', pages: [7, 8], key: 'Am' }),

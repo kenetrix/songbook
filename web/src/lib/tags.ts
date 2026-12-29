@@ -11,11 +11,13 @@ export function matchingTags(tags: string[], query: string): string[] {
   return [...found.filter(begins), ...found.filter((tag) => !begins(tag))];
 }
 
-/**
- * Instruments act as tags that every song has. They follow from its
- * arrangements, of which there is always at least one, so nobody enters them.
- */
-export const instrumentsOf = (arrangements: Pick<Arrangement, 'instrument'>[]): Instrument[] =>
-  (Object.keys(t.instruments) as Instrument[]).filter((name) => arrangements.some((a) => a.instrument === name));
+/** Instruments that a song has in any case because of its tabs and the tracks of files. */
+export const requiredInstruments = (arrangements: Pick<Arrangement, 'instrument' | 'kind'>[]): Instrument[] =>
+  arrangements.flatMap(({ kind, instrument }) => (kind === 'tab' ? ['guitar'] : kind === 'score' ? [instrument] : []));
 
+/** Every instrument once and in the usual order. */
+export const sortedInstruments = (names: Instrument[]): Instrument[] =>
+  (Object.keys(t.instruments) as Instrument[]).filter((name) => names.includes(name));
+
+/** They act as tags, so nobody has to enter them as such. */
 export const isInstrumentTag = (tag: string) => Object.values(t.instruments).some((name) => plain(name) === plain(tag));

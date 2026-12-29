@@ -1,6 +1,5 @@
 <script lang="ts">
   import { t } from '../lib/i18n';
-  import type { Instrument } from '../lib/api/types';
   import { isInstrumentTag, matchingTags } from '../lib/tags';
   import Icon from './Icon.svelte';
 
@@ -8,11 +7,9 @@
     tags: string[];
     /** Tags of the library, offered as suggestions. */
     known: string[];
-    /** Shown as tags that cannot be removed. */
-    instruments: Instrument[];
   }
 
-  let { tags = $bindable(), known, instruments }: Props = $props();
+  let { tags = $bindable(), known }: Props = $props();
 
   const MOST_SUGGESTIONS = 8;
 
@@ -50,14 +47,12 @@
     <input bind:value={text} maxlength="40" enterkeyhint="done" placeholder={t.editor.tagsPlaceholder} {onkeydown} onblur={commit} />
   </label>
   <div class="row" role="group" aria-label={t.editor.tags}>
-    {#each instruments as instrument (instrument)}<span class="fixed">{t.instruments[instrument]}</span>{/each}
     {#each tags as tag (tag)}
       <button type="button" class="button chosen" aria-label={t.editor.removeTag(tag)} onclick={() => (tags = tags.filter((other) => other !== tag))}>
         {tag}<Icon name="cross" />
       </button>
     {/each}
   </div>
-  <p class="muted">{t.editor.instrumentTagsHint}</p>
   <!-- Keeps the focus in the field, or leaving it would add the unfinished text as well. -->
   {#if suggestions.length}
     <div class="row" role="group" aria-label={t.editor.knownTags}>
@@ -73,8 +68,6 @@
   .row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
   .button { gap: 0.25rem; padding: 0 0.75rem; font-size: 0.875rem; overflow-wrap: anywhere; white-space: normal; }
   .button :global(svg) { width: 1rem; height: 1rem; }
-  .fixed { display: inline-flex; align-items: center; padding: 0 0.75rem; border-radius: 1.375rem; background: var(--line); font-size: 0.875rem; font-weight: 600; }
-  p { font-size: 0.875rem; }
   .button { border-radius: 1.375rem; }
   .chosen { border-color: var(--mark); font-weight: 600; }
 </style>

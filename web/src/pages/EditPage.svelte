@@ -11,17 +11,18 @@
   import { downloadFile, uploadFile } from '../lib/api/files';
   import { requestSong } from '../lib/api/requests';
   import { createSong, deleteSong, getSong, listTags, updateSong } from '../lib/api/songs';
-  import type { Arrangement, Kind, SongInput } from '../lib/api/types';
+  import type { Arrangement, Instrument, Kind, SongInput } from '../lib/api/types';
   import { t } from '../lib/i18n';
   import { parseScore, readImport } from '../lib/importing';
   import { hasTrack, versionsOf } from '../lib/labels';
   import { addLyrics, hasOnlyChords } from '../lib/music/addlyrics';
   import { chordSheet } from '../lib/music/detect';
   import { lyricsSheet } from '../lib/music/lyrics';
+  import { lyricsText } from '../lib/music/sheet';
   import type { ChordOptions, ScoreInfo, TrackInfo } from '../lib/music/score';
   import type { TextSong } from '../lib/music/textfile';
   import { formatTuning, mainTuning } from '../lib/music/tuning';
-  import { instrumentsOf } from '../lib/tags';
+  import { requiredInstruments, sortedInstruments } from '../lib/tags';
   import { isPageFile, MAX_PAGES } from '../lib/pages';
   import { dialog, type Question } from '../lib/state/dialog.svelte';
   import { requests } from '../lib/state/requests.svelte';
@@ -35,6 +36,8 @@
     id: 0, name: '', instrument: 'guitar', kind: 'chords', content: '', key: '', tempo: 0, capo: 0, tuning: '',
     fileId: 0, track: 0, pages: [],
   });
+
+  const isBlank = (a: Arrangement) => a.id === 0 && !a.name && !a.content.trim() && !a.fileId && !a.pages.length;
 
   const parent = $derived(id === undefined ? paths.songs : paths.song(id));
   const asRequest = $derived(id === undefined && !session.isAdmin);
@@ -50,6 +53,10 @@
   /** Whether the version consists of tracks, which then have names. */
   const hasTracks = $derived(isScore || (version?.tracks.length ?? 0) > 1);
   const trackLabel = $derived(version?.tracks.find(({ index }) => index === selected)?.label ?? '');
+  const required = $derived(sortedInstruments(requiredInstruments(form?.arrangements ?? [])));
+  const instruments = $derived(sortedInstruments([...(form?.instruments ?? []), ...required]));
+  /** Set once the user has chosen the instruments, so that an import does not change them. */
+  let hasChosenInstruments = false;
   let tagField = $state<TagField>();
   let knownTags = $state.raw<string[]>([]);
   // Only suggestions, so a failure may go unnoticed.
@@ -61,9 +68,8 @@
   /** Set while lyrics are being added, with the file of the chords if there is one. */
   let addingLyrics = $state.raw<{ score?: ScoreInfo }>();
   let fileInput = $state<HTMLInputElement>();
+  /** Adds pages to the selected arrangement. */
   let pageInput = $state<HTMLInputElement>();
-  /** Whether chosen pages belong to the selected arrangement instead of a new one. */
-  let extendPages = false;
   /** What a longer import is doing. */
   let progress = $state('');
   let savedState = '';
@@ -96,17 +102,17 @@
     savedState = JSON.stringify(input);
     const draft = sessionStorage.getItem(draftKey);
     sessionStorage.removeItem(draftKey);
-    form = draft ? (JSON.parse(draft) as SongInput) : input;
+    form = draft ? { ...input, ...(JSON.parse(draft) as SongInput) } : input;
   }
 
   async function load() {
     if (id === undefined) {
-      open({ title: '', artist: '', note: '', tags: [], arrangements: [newArrangement()] });
+      open({ title: '', artist: '', note: '', tags: [], instruments: ['guitar'], arrangements: [newArrangement()] });
       return;
     }
     try {
-      const { title, artist, note, tags, arrangements } = await getSong(id);
-      open({ title, artist, note, tags, arrangements });
+      const { title, artist, note, tags, instruments, arrangements } = await getSong(id);
+      open({ title, artist, note, tags, instruments, arrangements });
     } catch (e) {
       error = messageOf(e);
     }
@@ -131,7 +137,7 @@
   function save(event: SubmitEvent) {
     event.preventDefault();
     tagField?.commit();
-    const input = $state.snapshot(form)!;
+    const input = { ...$state.snapshot(form)!, instruments };
     runAndLeave(async () => {
       if (asRequest) {
         await requestSong(input);
@@ -151,8 +157,30 @@
     });
   }
 
+  function toggleInstrument(name: Instrument) {
+    hasChosenInstruments = true;
+    const others = instruments.filter((other) => other !== name);
+    if (!instruments.includes(name)) form!.instruments = [...others, name];
+    // There is always at least one.
+    else if (others.length && !required.includes(name)) form!.instruments = others;
+  }
+
+  /** Changes the preset instrument of a song that is still empty to that of an import. */
+  function presetInstrument(name: Instrument) {
+    if (!hasChosenInstruments && form!.arrangements.every(isBlank)) form!.instruments = [name];
+  }
+
+  /** What can be entered by hand and the song does not have yet. */
+  const missing = $derived((['lyrics', 'chords', 'tab'] as const).filter((type) => !versions.some((v) => v.type === type)));
+
+  /** Adds an arrangement to fill in. Lyrics and chords start with the text that the song already has. */
   function addArrangement(kind: Kind) {
-    insertArrangements([{ ...newArrangement(), kind }], { title: '', artist: '' });
+    const { arrangements } = form!;
+    const source = arrangements.find((a) => a.kind === { lyrics: 'chords', chords: 'lyrics' }[kind as string]);
+    const added = { ...newArrangement(), kind, content: source ? lyricsText(source.content) : '' };
+    // A song opens with its first arrangement, which should be the chords.
+    if (kind === 'chords') insertArrangements([], { title: '', artist: '' }, [added]);
+    else insertArrangements([added], { title: '', artist: '' });
   }
 
   /** The file of the song, which knows when the chords change and where the voice sings. */
@@ -187,13 +215,13 @@
     const files = [...(input.files ?? [])];
     if (!files.length) return;
     input.value = ''; // The same file can be chosen again.
-    if (input !== pageInput) extendPages = false;
+    const extend = input === pageInput;
     busy = true;
     error = '';
     try {
-      if (extendPages && !files.every(isPageFile)) throw new ApiError({ code: 'unreadable_page' });
+      if (extend && !files.every(isPageFile)) throw new ApiError({ code: 'unreadable_page' });
       const result = await readImport(files, (page) => (progress = t.pages.preparing(page)));
-      if (result.type === 'pages') await addPages(result.pages, files[0]!);
+      if (result.type === 'pages') await addPages(result.pages, files[0]!, extend);
       else if (result.type === 'text') addText(result.song);
       else if (result.score.tracks.length) imported = result;
       else error = t.score.noTracks;
@@ -205,11 +233,6 @@
     }
   }
 
-  function choosePages(extend: boolean) {
-    extendPages = extend;
-    pageInput!.click();
-  }
-
   /**
    * Adds arrangements and fills in what is still empty. Those in front come
    * before the existing ones. The first of the new ones is shown.
@@ -218,7 +241,7 @@
     form!.title ||= title;
     form!.artist ||= artist;
     // The empty arrangement of a new song has served its purpose.
-    const kept = form!.arrangements.filter((a) => a.id !== 0 || a.name || a.content.trim() || a.fileId || a.pages.length);
+    const kept = form!.arrangements.filter((a) => !isBlank(a));
     selected = front.length ? 0 : kept.length;
     form!.arrangements = [...front, ...kept, ...added];
   }
@@ -227,8 +250,8 @@
     insertArrangements([{ ...newArrangement(), ...sheet }], { title, artist });
   }
 
-  async function addPages(images: Blob[], source: File) {
-    const current = extendPages ? form!.arrangements[selected] : undefined;
+  async function addPages(images: Blob[], source: File, extend: boolean) {
+    const current = extend ? form!.arrangements[selected] : undefined;
     if ((current?.pages.length ?? 0) + images.length > MAX_PAGES) {
       throw new ApiError({ code: 'too_many_pages', limit: MAX_PAGES });
     }
@@ -238,7 +261,10 @@
       pages.push(await uploadFile(new File([image], source.name, { type: image.type })));
     }
     if (current) current.pages = [...current.pages, ...pages];
-    else insertArrangements([{ ...newArrangement(), kind: 'pages', instrument: 'piano', pages }], { title: '', artist: '' });
+    else {
+      presetInstrument('piano');
+      insertArrangements([{ ...newArrangement(), kind: 'pages', pages }], { title: '', artist: '' });
+    }
   }
 
   function chordText({ bars }: ScoreInfo, { lyrics, melody }: ChordOptions): string {
@@ -276,6 +302,7 @@
         ...newArrangement(), kind: 'score', name, instrument, capo, tuning: formatTuning(tuning), fileId, track: index, tempo: score.tempo,
       }));
       // Chords come first, because the first arrangement is the one that opens.
+      presetInstrument((tracks.length ? tracks : score.tracks).some(({ instrument }) => instrument === 'guitar') ? 'guitar' : 'piano');
       const chords = options
         ? [{ ...newArrangement(), content: chordText(score, options), tempo: score.tempo, tuning: mainTuning(score.tracks, options.melody) }]
         : [];
@@ -307,12 +334,9 @@
 
 <svelte:window onpagehide={keepDraft} />
 
-{#snippet importButtons()}
+{#snippet importButton()}
   <button type="button" class="button" disabled={busy} onclick={() => fileInput!.click()}>
     <Icon name="upload" />{t.score.import}
-  </button>
-  <button type="button" class="button" disabled={busy} onclick={() => choosePages(false)}>
-    <Icon name="pages" />{t.pages.import}
   </button>
 {/snippet}
 
@@ -323,7 +347,7 @@
       {#if asRequest}<p class="muted">{t.requests.explanation}</p>{/if}
 
       <!-- Without "accept", because phones do not know these file types and would gray them out. -->
-      <input type="file" hidden bind:this={fileInput} onchange={(e) => readFiles(e.currentTarget)} />
+      <input type="file" hidden multiple bind:this={fileInput} onchange={(e) => readFiles(e.currentTarget)} />
       <!-- Here "accept" makes phones offer the camera and the photos. -->
       <input
         type="file" hidden multiple accept="image/*,application/pdf" bind:this={pageInput}
@@ -332,7 +356,7 @@
       {#if id === undefined}
         <!-- First, because the import fills in the fields below. -->
         <div class="import">
-          {@render importButtons()}
+          {@render importButton()}
           <p class="muted">{t.score.importHint}</p>
         </div>
       {/if}
@@ -341,21 +365,36 @@
         <label>{t.editor.title} <input bind:value={form.title} required maxlength="200" /></label>
         <label>{t.editor.artist} <input bind:value={form.artist} maxlength="200" /></label>
       </div>
+      <div class="instruments" role="group" aria-labelledby="instruments-title">
+        <span id="instruments-title">{t.editor.instrument}</span>
+        {#each Object.entries(t.instruments) as [name, label] (name)}
+          <button
+            type="button" class="button" aria-pressed={instruments.includes(name as Instrument)}
+            aria-disabled={required.includes(name as Instrument)} onclick={() => toggleInstrument(name as Instrument)}
+          >
+            <Icon name={name as Instrument} />{label}
+          </button>
+        {/each}
+        {#if required.length}<p class="muted">{t.editor.requiredInstruments(required)}</p>{/if}
+      </div>
 
       <section aria-labelledby="arrangements-title">
-        <h2 id="arrangements-title">{t.editor.arrangements}</h2>
-        <p class="muted">{t.editor.arrangementsHint}</p>
-        <VersionPicker {versions} current={version} {selected} onchoose={(_, position) => (selected = position)} />
-        <div class="add">
-          <button type="button" class="button" onclick={() => addArrangement('chords')}><Icon name="plus" />{t.editor.typeChords}</button>
-          <button type="button" class="button" onclick={() => addArrangement('tab')}><Icon name="plus" />{t.editor.typeTab}</button>
-          {#if id !== undefined}{@render importButtons()}{/if}
+        <div class="heading">
+          <h2 id="arrangements-title">{t.editor.arrangements}</h2>
+          {#if id !== undefined}{@render importButton()}{/if}
         </div>
+        <p class="muted">{t.editor.arrangementsHint}</p>
+        <VersionPicker {versions} current={version} {selected} onchoose={(_, position) => (selected = position)}>
+          {#each missing as type (type)}
+            <button type="button" class="button add" aria-label={t.editor.addVersion(type)} onclick={() => addArrangement(type)}>
+              <Icon name="plus" />{t.versions[type]}
+            </button>
+          {/each}
+        </VersionPicker>
       </section>
 
       {#if version}
-        <section aria-labelledby="version-title">
-          <h2 id="version-title">{t.editor.version(version.type)}</h2>
+        <section class="version" aria-label={t.editor.version(version.type)}>
           <p class="muted">{t.editor.versionHints[version.type]}</p>
           <TrackPicker {version} bind:selected />
           {#if isScore}
@@ -366,8 +405,8 @@
             {#if hasTracks}<h3>{t.editor.track(version.type, trackLabel)}</h3>{/if}
             {#key form.arrangements[selected]}
               <ArrangementFields
-                bind:arrangement={form.arrangements[selected]!} named={hasTracks}
-                onaddlyrics={canAddLyrics ? startLyrics : undefined} onaddpages={() => choosePages(true)} {busy}
+                bind:arrangement={form.arrangements[selected]!} {instruments} named={hasTracks}
+                onaddlyrics={canAddLyrics ? startLyrics : undefined} onaddpages={() => pageInput!.click()} {busy}
               />
             {/key}
             {#if version.tracks.length > 1}
@@ -380,7 +419,7 @@
         </section>
       {/if}
 
-      <TagField bind:this={tagField} bind:tags={form.tags} known={knownTags} instruments={instrumentsOf(form.arrangements)} />
+      <TagField bind:this={tagField} bind:tags={form.tags} known={knownTags} />
       <label>{t.editor.note} <textarea rows="3" bind:value={form.note} maxlength="5000"></textarea></label>
       {#if id !== undefined}
         <button type="button" class="button danger" disabled={busy} onclick={() => remove(id)}>{t.editor.deleteSong}</button>
@@ -431,7 +470,16 @@
     footer .button { min-width: 10rem; }
   }
   .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.75rem; }
+  .instruments { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .instruments span, .instruments p { flex: 0 0 100%; font-size: 0.875rem; }
+  .instruments span { color: var(--muted); }
+  .instruments [aria-pressed='true'] { background: var(--marker); color: var(--on-marker); border-color: var(--accent); font-weight: 600; }
+  .instruments [aria-disabled='true'] { cursor: default; }
   section { display: grid; gap: 0.75rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+  /* Belongs to the choice above it. */
+  .version { padding-top: 0; border-top: 0; }
+  .version > p:first-child { margin-top: 0; }
+  .heading { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; }
   h2 { font-size: 1rem; }
   h3 { font-size: 0.9375rem; }
   .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
@@ -440,11 +488,10 @@
   section p { margin-top: -0.5rem; font-size: 0.875rem; }
   .import { display: grid; gap: 0.5rem; padding: 0.875rem; border: 1px dashed var(--line); border-radius: var(--radius); }
   .import p { font-size: 0.875rem; text-align: center; }
-  .add { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.5rem; }
+  .add { padding: 0 0.875rem 0 0.625rem; border-style: dashed; color: var(--muted); }
   @media (min-width: 60rem) {
-    .import { grid-template-columns: auto auto 1fr; align-items: center; gap: 1rem; }
+    .import { grid-template-columns: auto 1fr; align-items: center; gap: 1rem; }
     .import p { text-align: left; }
-    .add { grid-template-columns: repeat(4, max-content); }
   }
   .danger { justify-self: start; }
 </style>

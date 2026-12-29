@@ -10,7 +10,9 @@
   interface Props {
     content: string;
     kind: Kind;
-    instrument: Instrument;
+    instruments: Instrument[];
+    /** Fret of the capo that the chords are written for. */
+    capo: number;
     /** Tuning of the guitar, for the diagrams. */
     tuning: Pitches;
     /** Semitones to move the chords. */
@@ -21,13 +23,13 @@
     lyricsOnly: boolean;
   }
 
-  let { content, kind, instrument, tuning, shift, scale, lyricsOnly }: Props = $props();
+  let { content, kind, instruments, capo, tuning, shift, scale, lyricsOnly }: Props = $props();
   /** Chord whose diagram is open. */
   let shown = $state<string>();
   const lines = $derived.by(() => {
-    if (kind !== 'chords') return [];
+    if (kind === 'tab') return [];
     const sheet = parseSheet(content);
-    return lyricsOnly ? plainLyrics(sheet) : transposeSheet(sheet, shift);
+    return lyricsOnly || kind === 'lyrics' ? plainLyrics(sheet) : transposeSheet(sheet, shift);
   });
 </script>
 
@@ -61,7 +63,7 @@
     {/each}
   </div>
 {/if}
-{#if shown}<ChordDialog name={shown} {instrument} {tuning} onclose={() => (shown = undefined)} />{/if}
+{#if shown}<ChordDialog name={shown} {instruments} {capo} {tuning} onclose={() => (shown = undefined)} />{/if}
 
 <style>
   /* The lyrics come first, the chords are a quiet hint above them. */

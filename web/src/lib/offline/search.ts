@@ -8,7 +8,7 @@ const words = (text: string) =>
 export function searchSongs(songs: Song[], filter: SongFilter): Song[] {
   const wanted = words(filter.query ?? '');
   return songs.filter((song) => {
-    if (filter.instrument && !song.arrangements.some((a) => a.instrument === filter.instrument)) return false;
+    if (filter.instrument && !song.instruments.includes(filter.instrument)) return false;
     if (filter.tag && !song.tags.includes(filter.tag)) return false;
     const present = words(`${song.title} ${song.artist}`);
     return wanted.every((start) => present.some((word) => word.startsWith(start)));
@@ -25,7 +25,7 @@ export function summarize(song: Song): SongSummary {
     artist: song.artist,
     favorite: song.favorite,
     key: song.arrangements[0]?.key ?? '',
-    instruments: [...new Set(song.arrangements.map((a) => a.instrument))],
+    instruments: song.instruments,
   };
 }
 

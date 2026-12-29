@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '../i18n';
 import { isChord, isChordLine } from './chords';
-import { parseSheet, type Line } from './sheet';
+import { lyricsText, parseSheet, type Line } from './sheet';
 
 /** Short notation: "(Am)text", words separated by |. */
 function show(line: Line | undefined): string {
@@ -62,4 +62,8 @@ describe('parseSheet', () => {
   it('keeps square brackets that are not chords', () => {
     expect(show(parseSheet('Text [softly] goes on')[0])).toBe('Text |[softly] |goes |on');
   });
+});
+
+it('takes the lyrics out of the chords', () => {
+  expect(lyricsText('[Verse 1]\n[Am]La la [G]la\n\nC   G\nLa  la\n[Outro]\nAm G')).toBe('[Verse 1]\nLa la la\n\nLa la');
 });

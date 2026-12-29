@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { instrumentsOf, isInstrumentTag, matchingTags } from './tags';
+import { isInstrumentTag, matchingTags, requiredInstruments, sortedInstruments } from './tags';
 
 test('finds tags regardless of case and accents', () => {
   const tags = ['Frühling', 'Lagerfeuer', 'Übung', 'Vorfrühling'];
@@ -9,8 +9,10 @@ test('finds tags regardless of case and accents', () => {
   expect(matchingTags(tags, 'x')).toEqual([]);
 });
 
-test('takes the instruments from the arrangements', () => {
-  expect(instrumentsOf([{ instrument: 'piano' }, { instrument: 'guitar' }, { instrument: 'piano' }])).toEqual(['guitar', 'piano']);
+test('knows which instruments a song needs', () => {
+  expect(requiredInstruments([{ kind: 'score', instrument: 'piano' }, { kind: 'chords', instrument: 'guitar' }])).toEqual(['piano']);
+  expect(requiredInstruments([{ kind: 'tab', instrument: 'guitar' }])).toEqual(['guitar']);
+  expect(sortedInstruments(['piano', 'guitar', 'piano'])).toEqual(['guitar', 'piano']);
   expect(isInstrumentTag('klavier ')).toBe(true);
   expect(isInstrumentTag('Klavierabend')).toBe(false);
 });

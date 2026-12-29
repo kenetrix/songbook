@@ -48,10 +48,11 @@ function group<A extends Groupable>(arrangements: A[], typesOf: (arrangement: A)
 /** The versions as they are stored and edited. */
 export const versionsOf = (arrangements: Groupable[]) => group(arrangements, (a) => [typeOf(a)]);
 
-/** The versions for playing. Chords with lyrics can also be read as lyrics alone. */
+/** The versions for playing. Chords with lyrics can also be read as lyrics alone, unless there is a separate text. */
 export function playableVersionsOf(arrangements: (Groupable & Pick<Arrangement, 'content'>)[]): Version[] {
+  const hasOwnLyrics = arrangements.some((a) => a.kind === 'lyrics');
   return group(arrangements, (a) => {
-    if (a.kind !== 'chords') return [typeOf(a)];
+    if (a.kind !== 'chords' || hasOwnLyrics) return [typeOf(a)];
     const lines = parseSheet(a.content);
     const hasLyrics = plainLyrics(lines).length > 0;
     const hasChords = lines.some((line) => line.type === 'lyrics' && line.hasChords);

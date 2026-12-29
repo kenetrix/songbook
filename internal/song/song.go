@@ -22,6 +22,8 @@ const (
 type Kind string
 
 const (
+	// Lyrics is text without chords.
+	Lyrics Kind = "lyrics"
 	// Chords is lyrics with chords (ChordPro or chord lines above the lyrics).
 	Chords Kind = "chords"
 	// Tab is a text tablature whose columns must be preserved.
@@ -58,6 +60,8 @@ type Song struct {
 	Note   string
 	// Tags are free keywords, the same for everybody.
 	Tags []string
+	// Instruments the song can be played on, at least one.
+	Instruments []Instrument
 	// Favorite applies to the viewer who loaded the song.
 	Favorite bool
 	Status   Status
@@ -81,8 +85,10 @@ func (s *Song) visibleTo(v Viewer) bool {
 // Arrangement is one playable version of a song.
 type Arrangement struct {
 	// ID is 0 until the arrangement has been saved.
-	ID         int64
-	Name       string
+	ID   int64
+	Name string
+	// Instrument matters for the kind Score. Everything else is for all
+	// instruments of the song and stands here for the first of them.
 	Instrument Instrument
 	Kind       Kind
 	Content    string

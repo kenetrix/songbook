@@ -18,7 +18,6 @@
   import { fontSize } from '../lib/state/fontsize.svelte';
   import { listFilter, listTitle } from '../lib/state/list.svelte';
   import { SongPlaySettings } from '../lib/state/playsettings.svelte';
-  import { instrumentsOf } from '../lib/tags';
   import { requests } from '../lib/state/requests.svelte';
   import { paths, router } from '../lib/state/router.svelte';
   import { session } from '../lib/state/session.svelte';
@@ -163,12 +162,12 @@
     {/if}
     <div class="content">
       <ArrangementView
-        {arrangement} {lyricsOnly} empty={t.song.empty} shift={play?.shift} scale={fontSize.current}
+        {arrangement} instruments={song.instruments} {lyricsOnly} empty={t.song.empty} shift={play?.shift} capo={play?.capo} scale={fontSize.current}
         ontuning={(pitches) => (fileTunings[arrangement.id] = formatTuning(pitches))}
       />
     </div>
     <div class="tags" role="group" aria-label={t.editor.tags}>
-      {#each instrumentsOf(song.arrangements) as instrument (instrument)}
+      {#each song.instruments as instrument (instrument)}
         <a class="button" href={paths.songs} onclick={() => showAll({ instrument })}>{t.instruments[instrument]}</a>
       {/each}
       {#each song.tags as tag (tag)}

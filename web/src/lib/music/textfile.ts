@@ -9,7 +9,7 @@ export interface TextSong {
   key: string;
   tempo: number;
   capo: number;
-  kind: Extract<Kind, 'chords' | 'tab'>;
+  kind: Extract<Kind, 'lyrics' | 'chords' | 'tab'>;
   content: string;
 }
 
@@ -43,14 +43,15 @@ export function readTextSong(text: string): TextSong {
   });
   const content = lines.join('\n').replace(/^\s*\n/, '').trimEnd();
   const hasTab = content.split('\n').some(isTabLine);
-  const hasChords = parseSheet(content).some((line) => line.type === 'lyrics' && line.hasChords && line.hasText);
+  const chordLines = parseSheet(content).filter((line) => line.type === 'lyrics' && line.hasChords);
+  const hasChordsWithText = chordLines.some((line) => line.type === 'lyrics' && line.hasText);
   return {
     title: found.title ?? '',
     artist: found.artist ?? '',
     key: found.key ?? '',
     tempo: Math.max(0, wholeNumber(found.tempo, 400)),
     capo: Math.max(0, wholeNumber(found.capo, 12)),
-    kind: hasTab && !hasChords ? 'tab' : 'chords',
+    kind: hasTab && !hasChordsWithText ? 'tab' : chordLines.length ? 'chords' : 'lyrics',
     content,
   };
 }

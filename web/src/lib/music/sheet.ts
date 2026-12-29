@@ -175,4 +175,11 @@ export function plainLyrics(lines: Line[]): Line[] {
   return output;
 }
 
+/** The lyrics alone as text that can be edited. */
+export function lyricsText(source: string): string {
+  return plainLyrics(parseSheet(source))
+    .map((line) => (line.type === 'section' ? `[${line.label}]` : line.type === 'lyrics' ? textOf(line.words) : ''))
+    .join('\n');
+}
+
 const textOf = (words: Word[]) => words.flat().map(({ text }) => text).join('');
