@@ -40,10 +40,11 @@
   <div class="body">
     <h2 id="chord-title">{name}</h2>
     {#if chord}
-      <p class="muted">{t.chord.notes(chord.notes)}</p>
       {#if instrument === 'piano'}
+        <p class="muted">{t.chord.notes(chord.notes)}</p>
         <PianoDiagram keys={pianoKeys(chord)} label={t.chord.piano(name)} />
       {:else if fingerings.length}
+        <p class="muted">{t.chord.fingerings(name, fingerings.length)}</p>
         {#if strings}<p class="tuning">{t.tuning.label(tuningName(tuning), strings)}</p>{/if}
         <div class="fingerings">
           {#each fingerings as frets, i (i)}

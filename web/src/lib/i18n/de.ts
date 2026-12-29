@@ -219,6 +219,7 @@ export const de = {
 
   chord: {
     notes: (notes: string[]) => `Töne: ${notes.join(', ')}`,
+    fingerings: (name: string, count: number) => (count > 1 ? `Verschiedene Griffe für ${name}` : `Griff für ${name}`),
     guitar: (name: string, frets: (number | null)[]) => `Griff für ${name}: ${frets.map((f) => f ?? 'x').join(' ')}`,
     piano: (name: string) => `Klaviertasten für ${name}`,
     noFingering: 'Dafür gibt es keinen gut spielbaren Griff.',
@@ -300,6 +301,7 @@ export const de = {
     later: (page: number) => `Seite ${page} nach hinten`,
     remove: (page: number) => `Seite ${page} entfernen`,
     removeShort: 'Entfernen',
+    original: 'Original',
   },
 
   /** Headings for the parts of a song that have no label of their own. */

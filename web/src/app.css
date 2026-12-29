@@ -31,9 +31,10 @@
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
 /* The grain of the paper and the chalk dust on the board, also for what lies on it but should look like it. Images cannot use light-dark(). */
-:root { --grain: url('/board.svg'); }
-:root[data-theme='light'] { --grain: url('/paper.svg'); }
-@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) { --grain: url('/paper.svg'); } }
+/* The other two turn black on white into ink of the scheme, see PageView.svelte. */
+:root { --grain: url('/board.svg'); --negative: 1; --ink-blend: screen; }
+:root[data-theme='light'] { --grain: url('/paper.svg'); --negative: 0; --ink-blend: multiply; }
+@media (prefers-color-scheme: light) { :root:not([data-theme='dark']) { --grain: url('/paper.svg'); --negative: 0; --ink-blend: multiply; } }
 *, *::before, *::after { box-sizing: border-box; }
 /* Keeps the page in place when the scrollbar comes and goes. */
 html { scrollbar-gutter: stable; }

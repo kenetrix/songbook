@@ -1,20 +1,49 @@
 <script lang="ts">
   import { fileUrl } from '../lib/api/files';
   import { t } from '../lib/i18n';
+  import { measurePage } from '../lib/pagelook';
 
   /** Sheet music as images, one page below the other. */
   let { pages, scale }: { pages: number[]; scale: number } = $props();
+
+  /** Shows the pages as they were imported, for example because of colored notes. */
+  let original = $state(false);
+
+  /** Makes the paper of a photo white, or its gray would stay visible, and turns crooked pages straight. */
+  function adapt(page: HTMLImageElement) {
+    const { paper, skew } = measurePage(page);
+    page.style.setProperty('--lighten', String(1 / paper));
+    page.style.setProperty('--turn', `${-skew}deg`);
+  }
 </script>
 
-<div class="pages">
+<button type="button" class="button" aria-pressed={original} onclick={() => (original = !original)}>{t.pages.original}</button>
+<div class={['pages', { adapted: !original }]}>
   {#each pages as id, i (i)}
-    <img src={fileUrl(id)} alt={t.pages.page(i + 1, pages.length)} loading="lazy" style:width="{scale * 100}%" />
+    <div class="sheet" style:width="{scale * 100}%">
+      <img
+        src={fileUrl(id)} alt={t.pages.page(i + 1, pages.length)} loading="lazy"
+        onload={(e) => adapt(e.currentTarget as HTMLImageElement)}
+      />
+    </div>
   {/each}
 </div>
 
 <style>
+  button { display: flex; margin: 0 0 0.75rem auto; min-height: 2.25rem; font-size: 0.875rem; }
+  [aria-pressed='true'] { background: var(--marker); color: var(--on-marker); border-color: var(--accent); }
   /* Enlarged pages are moved sideways within the frame. */
   .pages { display: grid; gap: 0.75rem; overflow-x: auto; }
+  /* Cuts off the empty corners of a turned page. */
+  .sheet { margin: 0 auto; overflow: hidden; }
   /* Until it is loaded, a page takes the room of a sheet of paper. */
-  img { display: block; max-width: none; height: auto; aspect-ratio: auto 1 / 1.414; margin: 0 auto; background: #fff; border-radius: 2px; }
+  img { display: block; width: 100%; height: auto; aspect-ratio: auto 1 / 1.414; background: #fff; border-radius: 2px; }
+  /* Only the ink stays visible, as pencil on our paper or as chalk on the board. Blending needs the paper right behind it. */
+  .adapted { background: var(--grain) var(--paper); }
+  .adapted img {
+    filter: grayscale(1) brightness(var(--lighten, 1)) invert(var(--negative));
+    rotate: var(--turn, 0deg);
+    opacity: 0.85;
+    mix-blend-mode: var(--ink-blend);
+  }
 </style>

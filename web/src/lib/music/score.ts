@@ -184,6 +184,7 @@ const hiddenElements = [
   NotationElement.ScoreCopyright,
   NotationElement.TrackNames,
   NotationElement.GuitarTuning,
+  NotationElement.ChordDiagrams, // Only some files have them, and the version with chords shows them on a tap.
 ];
 
 /**
