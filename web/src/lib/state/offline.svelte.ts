@@ -14,6 +14,8 @@ type Status = 'unsupported' | 'saving' | 'saved' | 'incomplete';
 class OfflineFavorites {
   status = $state<Status>(isSupported ? 'saving' : 'unsupported');
   count = $state(0);
+  /** Whether the service worker is set up. Without it the saved songs are there, but the app does not open. */
+  canStart = $state(false);
   #user: User | undefined;
   #savedAt = 0;
   #timer: ReturnType<typeof setTimeout> | undefined;
@@ -23,6 +25,7 @@ class OfflineFavorites {
 
   constructor() {
     setChangeHandler(() => this.#schedule());
+    if (isSupported) navigator.serviceWorker.ready.then(() => (this.canStart = true));
   }
 
   /** Other devices may have changed something in the meantime. */

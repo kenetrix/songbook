@@ -22,8 +22,10 @@ function pdfResources(): Plugin {
 }
 
 /**
- * Writes sw.js with the list of files the app needs to start without a
+ * Writes sw.mjs with the list of files the app needs to start without a
  * connection. Importing PDFs needs the server anyway, so PDF.js is left out.
+ * The name does not end in .js, because proxies such as Nginx Proxy Manager can
+ * cache those files against our will and then keep the old version alive.
  */
 function serviceWorker(): Plugin {
   return {
@@ -39,7 +41,7 @@ function serviceWorker(): Plugin {
       hash.update(built.join());
       const shell = ['/', ...[...files, ...built].map((name) => `/${name}`)];
       const constants = `const VERSION = '${hash.digest('hex').slice(0, 12)}';\nconst SHELL = ${JSON.stringify(shell)};\n`;
-      writeFileSync(`${dir}/sw.js`, constants + worker);
+      writeFileSync(`${dir}/sw.mjs`, constants + worker);
     },
   };
 }

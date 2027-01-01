@@ -117,6 +117,8 @@ export const de = {
         count === 0 ? 'Songs mit Herz sind auf diesem Gerät auch ohne Verbindung da.'
         : count === 1 ? '1 Favorit ist auf diesem Gerät gespeichert.'
         : `${count} Favoriten sind auf diesem Gerät gespeichert.`,
+      cannotStart: () =>
+        'Deine Favoriten sind gespeichert, aber die App kann noch nicht ohne Verbindung starten. Lass sie kurz offen. Bleibt es dabei, lade sie neu.',
       incomplete: () => 'Noch sind nicht alle Favoriten gespeichert. Die App versucht es später erneut.',
     },
     installHint: 'Als App: Wähle im Menü deines Browsers „Zum Startbildschirm“ oder „Installieren“. Beim Abmelden werden gespeicherte Songs gelöscht.',
