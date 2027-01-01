@@ -40,12 +40,15 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
-/** Prefers the server, so that a new version shows up at once. */
+/**
+ * Prefers the server, so that a new version shows up at once. The server never
+ * refuses this page: a 403 comes from a proxy that only lets the home network in.
+ */
 async function openApp(request) {
   const saved = await caches.match('/', { cacheName: SHELL_CACHE });
   if (!saved) return fetch(request);
   const fetched = fetch(request).then(
-    (response) => (response.status >= 500 ? saved : response),
+    (response) => (response.status === 403 || response.status >= 500 ? saved : response),
     () => saved,
   );
   const timeout = new Promise((resolve) => setTimeout(resolve, START_TIMEOUT, saved));

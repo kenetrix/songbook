@@ -22,6 +22,7 @@ var (
 	errRouteNotFound = errors.New("unknown route")
 	errBadRequest    = errors.New("malformed request")
 	errUpdateCheck   = errors.New("could not check for updates")
+	errCrossOrigin   = errors.New("cross-origin request rejected")
 )
 
 // errorBody is the uniform error format of the API. Clients translate Code,
@@ -65,6 +66,7 @@ func (s *server) writeError(w http.ResponseWriter, r *http.Request, err error) {
 
 // describeError is the only place that translates errors for clients. It must
 // not use 502 to 504: the app takes them as a proxy that cannot reach the server.
+// The same goes for a 403 without an error body.
 func describeError(err error) (int, errorBody) {
 	var invalid *validation.Error
 	var locked *auth.LockedError
@@ -97,6 +99,8 @@ func describeError(err error) (int, errorBody) {
 		status, body = http.StatusServiceUnavailable, errorBody{Code: "not_configured",
 			Message: "no account set up, run \"songbook set-password\" on the server"}
 	case errors.Is(err, errForbidden):
+		status, body = http.StatusForbidden, errorBody{Code: "forbidden", Message: err.Error()}
+	case errors.Is(err, errCrossOrigin):
 		status, body = http.StatusForbidden, errorBody{Code: "forbidden", Message: err.Error()}
 	case errors.Is(err, auth.ErrAdminProtected):
 		status, body = http.StatusConflict, errorBody{Code: "admin_protected", Message: err.Error()}

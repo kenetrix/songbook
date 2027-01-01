@@ -57,12 +57,17 @@ export async function send(method: string, path: string, body?: unknown, timeout
     throw unreachable();
   }
   if (proxyErrors.includes(response.status)) throw unreachable();
-  onConnection(true);
   if (response.ok) {
+    onConnection(true);
     if (method !== 'GET') onChange();
     return response;
   }
-  const { error } = await response.json().catch(() => ({ error: undefined }));
+  const answer = await response.json().catch(() => undefined);
+  const error: ErrorDetails | undefined = answer?.error?.code ? answer.error : undefined;
+  // The server always gives a reason. Without one, a proxy refuses access, for
+  // example because it only lets the home network in.
+  if (response.status === 403 && !error) throw unreachable();
+  onConnection(true);
   if (error?.code === 'unauthenticated') onUnauthenticated();
   throw new ApiError(error ?? { code: 'internal' });
 }

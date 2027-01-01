@@ -102,5 +102,6 @@ func New(o Options) http.Handler {
 	public.Handle("/", frontend(o.Frontend))
 
 	csrf := http.NewCrossOriginProtection()
+	csrf.SetDenyHandler(s.handle(func(http.ResponseWriter, *http.Request) error { return errCrossOrigin }))
 	return s.recoverPanics(securityHeaders(csrf.Handler(public)))
 }
